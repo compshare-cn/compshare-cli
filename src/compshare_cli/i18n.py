@@ -12,8 +12,8 @@ DEFAULT_LANGUAGE = "zh"
 
 ZH_TRANSLATIONS: Dict[str, str] = {
     "Manage CompShare GPU compute from the terminal.": "在终端管理优云智算 GPU 计算资源。",
-    "Manage CompShare GPU compute and MiniMax H3 from the terminal.": (
-        "在终端管理优云智算 GPU 计算资源和 MiniMax H3。"
+    "Manage CompShare GPU compute and AIGC from the terminal.": (
+        "在终端管理优云智算 GPU 计算资源和 AIGC 任务。"
     ),
     "Emit machine-readable JSON.": "输出机器可读的 JSON。",
     "Show passwords, IP addresses, access URLs, and login commands.": (
@@ -70,6 +70,72 @@ ZH_TRANSLATIONS: Dict[str, str] = {
     "dedicated": "独享带宽",
     "shared": "共享带宽",
     "blocked": "已拦截",
+    "Generate video, audio, and images.": "生成视频、音频和图片。",
+    "Show the AIGC point balance.": "查看 AIGC 积分余额。",
+    "List AIGC point packages.": "列出 AIGC 积分套餐包。",
+    "Generate videos and manage video tasks.": "生成视频并管理视频任务。",
+    "List video models. Use --model or --json for full specifications.": (
+        "列出视频模型，使用 --model 或 --json 查看完整规格。"
+    ),
+    "MAX BATCH": "最大批量",
+    "MAX PROMPT": "提示词长度上限",
+    "Run 'compshare aigc video models --model ID' for modes, sizes, and media rules.": (
+        "运行 compshare aigc video models --model ID 查看生成模式、尺寸和素材要求。"
+    ),
+    "List video prompt optimization Skills.": "列出可用于视频提示词优化的 Skill。",
+    "Search Skills by keyword.": "按关键词查找 Skill。",
+    "Use an object_key from 'aigc video upload' for video media.": (
+        "请使用 aigc video upload 返回的 object_key 指定视频素材。"
+    ),
+    "--model cannot be empty.": "--model 不能为空。",
+    "The supplied media do not match video mode {mode}.": "所提供的素材与 {mode} 模式不符。",
+    "--duration must be a positive number of seconds.": "--duration 必须为正数，单位为秒。",
+    "A nonempty --skill-id requires --optimize-prompt.": (
+        "--skill-id 不能为空，且需要同时指定 --optimize-prompt。"
+    ),
+    "--super-resolution requires minimax-h3 and 1080p, 2k, or 4k.": (
+        "--super-resolution 仅适用于 minimax-h3，可选 1080p、2k 或 4k。"
+    ),
+    "Video prompt. See the model catalog for length limits.": ("视频提示词，长度上限见模型目录。"),
+    "Model ID from 'aigc video models'.": "从 aigc video models 获取的模型 ID。",
+    "Generation width in pixels.": "生成宽度，单位为像素。",
+    "Generation height in pixels.": "生成高度，单位为像素。",
+    "Video duration in seconds.": "视频时长，单位为秒。",
+    "Number of videos to generate.": "本次生成的视频数量。",
+    "Model mode. Inferred from the media when omitted.": "生成模式，默认根据素材推断。",
+    "First-frame image object key.": "首帧图片的 object_key。",
+    "Last-frame image object key.": "尾帧图片的 object_key。",
+    "Reference image object key. Repeat for multiple images.": (
+        "参考图片的 object_key，可重复指定。"
+    ),
+    "Reference video object key. Repeat for multiple videos.": (
+        "参考视频的 object_key，可重复指定。"
+    ),
+    "Reference audio object key. Repeat for multiple clips.": (
+        "参考音频的 object_key，可重复指定。"
+    ),
+    "Enable prompt optimization.": "启用提示词优化。",
+    "Skill ID for --optimize-prompt.": "用于 --optimize-prompt 的 Skill ID。",
+    "Upscale MiniMax H3 from 768p to 1080p, 2k, or 4k.": (
+        "MiniMax H3 超分目标可选 1080p、2k 或 4k，使用同画幅的 768p 宽高。"
+    ),
+    "For H3, use 768p dimensions and --super-resolution {target}.": (
+        "请使用 H3 同画幅的 768p 宽高，并指定 --super-resolution {target}。"
+    ),
+    "--super-resolution requires 768p dimensions.": "--super-resolution 需要使用 768p 宽高。",
+    "Calculate the total point cost without submitting video tasks.": (
+        "查询本次所需总积分，不提交视频任务。"
+    ),
+    "Create one or more video tasks.": "创建一个或多个视频任务。",
+    "Preview locally without calling the API.": "仅在本地预览请求，不调用 API。",
+    "MODE": "模式",
+    "BATCH SIZE": "生成数量",
+    "List video tasks.": "列出视频任务。",
+    "Show a video task and its status.": "查看视频任务详情和状态。",
+    "Get playback and download links. Use --show-sensitive to reveal them.": (
+        "获取成片播放和下载地址，传入 --show-sensitive 显示完整链接。"
+    ),
+    "Cancel an unfinished video task.": "取消尚未结束的视频任务。",
     "Manage MiniMax H3 video, image, and audio tasks.": "管理 MiniMax H3 视频、图片和音频任务。",
     "Create a MiniMax H3 video task.": "创建 MiniMax H3 视频任务。",
     "Show a MiniMax H3 video task.": "查看 MiniMax H3 视频任务。",
@@ -77,7 +143,7 @@ ZH_TRANSLATIONS: Dict[str, str] = {
     "List MiniMax H3 point packages.": "列出 MiniMax H3 积分套餐包。",
     "Show the MiniMax H3 point balance.": "查看 MiniMax H3 积分余额。",
     "Cancel an unfinished MiniMax H3 video task.": "取消尚未结束的 MiniMax H3 视频任务。",
-    "Video prompt; at most 10000 characters.": "视频提示词，最多 10000 个字符。",
+    "Video prompt; at most 15000 characters.": "视频提示词，最多 15000 个字符。",
     "Model: MiniMax-H3 or minimax-h3-lite.": "模型：MiniMax-H3 或 minimax-h3-lite。",
     "Output resolution: 480P, 768P, 1080P, 2K, or 4K.": (
         "输出分辨率：480P、768P、1080P、2K 或 4K。"
@@ -101,20 +167,18 @@ ZH_TRANSLATIONS: Dict[str, str] = {
     "Results per page (1-100).": "每页结果数（1–100）。",
     "Filter by task status.": "按任务状态筛选。",
     "Filter by model.": "按模型筛选。",
-    "Set {environment} to a MiniMax H3 API key.": (
-        "请将 {environment} 设置为 MiniMax H3 API Key。"
-    ),
+    "Set {environment} to an AIGC API key.": ("请将 {environment} 设置为 AIGC API Key。"),
     "{environment} must contain an sk-ml- API key.": (
         "{environment} 必须是以 sk-ml- 开头的 API Key。"
     ),
-    "MiniMax H3 API rejected the request with HTTP {status}.": (
-        "MiniMax H3 API 拒绝了请求，HTTP 状态码为 {status}。"
+    "AIGC API rejected the request with HTTP {status}.": (
+        "AIGC API 拒绝了请求，HTTP 状态码为 {status}。"
     ),
-    "Unable to reach the MiniMax H3 API.": "无法连接 MiniMax H3 API。",
-    "MiniMax H3 API returned an invalid response.": "MiniMax H3 API 返回了无效响应。",
-    "MiniMax H3 API rejected the request.": "MiniMax H3 API 拒绝了请求。",
+    "Unable to reach the AIGC API.": "无法连接 AIGC API。",
+    "AIGC API returned an invalid response.": "AIGC API 返回了无效响应。",
+    "AIGC API rejected the request.": "AIGC API 拒绝了请求。",
     "Prompt cannot be empty.": "提示词不能为空。",
-    "Prompt cannot exceed 10000 characters.": "提示词不能超过 10000 个字符。",
+    "Prompt cannot exceed 15000 characters.": "提示词不能超过 15000 个字符。",
     "Frame inputs cannot be combined with reference inputs.": (
         "首尾帧素材不能与参考图片、视频或音频混用。"
     ),
@@ -198,7 +262,9 @@ ZH_TRANSLATIONS: Dict[str, str] = {
     "Create a custom video Skill.": "创建自定义视频 Skill。",
     "Replace a custom video Skill.": "替换自定义视频 Skill。",
     "Delete a custom video Skill.": "删除自定义视频 Skill。",
-    "Idempotency key must contain 1-128 characters.": "幂等键长度须为 1–128 个字符。",
+    "Idempotency key must contain 1-128 printable ASCII characters.": (
+        "幂等键须为 1–128 个可打印的 ASCII 字符。"
+    ),
     "File size must be between 1 and {maximum} bytes.": "文件大小须在 1 到 {maximum} 字节之间。",
     "API returned an invalid upload URL.": "API 返回的上传 URL 无效。",
     "API returned no upload object key.": "API 未返回上传对象标识。",
@@ -206,6 +272,33 @@ ZH_TRANSLATIONS: Dict[str, str] = {
     "File changed while preparing the upload.": "准备上传时文件发生变化。",
     "Reference upload failed with HTTP {status}.": "参考素材上传失败，HTTP 状态码为 {status}。",
     "Unable to upload the reference file.": "无法上传参考素材文件。",
+    "Upload and register a video generation reference asset.": "上传并登记视频生成参考素材。",
+    "Reference kind. Defaults to the kind inferred from the file extension.": (
+        "参考素材类型，默认根据文件扩展名推断。"
+    ),
+    "Actual width in pixels.": "实际宽度，单位像素。",
+    "Actual height in pixels.": "实际高度，单位像素。",
+    "Actual duration in whole seconds.": "实际时长，单位为整数秒。",
+    "Actual duration in seconds, including fractional seconds.": "实际时长，单位为秒，可带小数。",
+    "Destination asset folder ID.": "目标素材文件夹 ID。",
+    "Unsupported file extension for a video reference asset.": "视频参考素材的文件扩展名不受支持。",
+    "--kind does not match the file extension.": "--kind 与文件扩展名不匹配。",
+    "Image and video assets require --width and --height.": (
+        "图片和视频素材需要 --width 和 --height。"
+    ),
+    "Video asset aspect ratio must be between 2:5 and 5:2.": (
+        "视频素材的宽高比须在 2:5 至 5:2 之间。"
+    ),
+    "--duration-seconds must be greater than 0 and at most 86400.": (
+        "--duration-seconds 须大于 0 且不超过 86400。"
+    ),
+    "--duration must match --duration-seconds in whole seconds.": (
+        "--duration 须与 --duration-seconds 换算后的整数秒数一致。"
+    ),
+    "Video and audio assets require --duration or --duration-seconds.": (
+        "视频和音频素材需要 --duration 或 --duration-seconds。"
+    ),
+    "API returned no registered object key.": "API 未返回已登记素材的对象标识。",
     "Image prompt must contain 1-7000 characters.": "图片提示词须包含 1–7000 个字符。",
     "Image resolution must be 1K, 2K, or H3-only 4K.": "图片分辨率须为 1K、2K，或 H3 专用的 4K。",
     "Unsupported image model: {model}.": "不支持的图片模型：{model}。",
@@ -1170,6 +1263,47 @@ ZH_TRANSLATIONS: Dict[str, str] = {
     "PRODUCT": "产品",
     "CHECK": "检查项",
     "DETAIL": "详情",
+    "Video model {model} is unavailable. Run `compshare aigc video models`.": (
+        "视频模型 {model} 不可用。请运行 `compshare aigc video models` 查看可用模型。"
+    ),
+    "Video model {model} does not support mode {mode}.": "视频模型 {model} 不支持 {mode} 模式。",
+    "Video prompt exceeds the selected model's {limit}-character limit.": (
+        "视频提示词超过所选模型的 {limit} 个字符上限。"
+    ),
+    "The selected video mode does not support size {width} × {height}.": (
+        "所选视频模式不支持 {width} × {height} 的尺寸。"
+    ),
+    "Duration {duration} is outside the selected video model's range.": (
+        "时长 {duration} 秒超出所选视频模型的范围。"
+    ),
+    "Duration must use {step}-second steps starting at {minimum} seconds.": (
+        "时长必须从 {minimum} 秒开始，按 {step} 秒递增。"
+    ),
+    "The selected video model accepts a batch size of at most {maximum}.": (
+        "所选视频模型每批最多可提交 {maximum} 条。"
+    ),
+    "The selected video mode requires at least {minimum} media items.": (
+        "所选视频模式至少需要 {minimum} 项素材。"
+    ),
+    "The selected video mode accepts at most {maximum} media items.": (
+        "所选视频模式最多支持 {maximum} 项素材。"
+    ),
+    "The selected video mode does not allow {role} by itself.": (
+        "所选视频模式不能单独使用 {role} 帧。"
+    ),
+    "Provide at least one reference image or reference video.": (
+        "请至少提供一张参考图片或一段参考视频。"
+    ),
+    "This video mode requires at least {minimum} {role}/{kind} items.": (
+        "所选视频模式至少需要 {minimum} 项 {role}/{kind} 素材。"
+    ),
+    "This video mode accepts at most {maximum} {role}/{kind} items.": (
+        "所选视频模式最多支持 {maximum} 项 {role}/{kind} 素材。"
+    ),
+    "The selected video mode does not support {role}/{kind} media.": (
+        "所选视频模式不支持 {role}/{kind} 素材。"
+    ),
+    "The selected video model does not support {feature}.": "所选视频模型不支持 {feature}。",
 }
 
 

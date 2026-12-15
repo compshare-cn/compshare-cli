@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "compshare-cli",
-  "version": "0.5.9",
-  "description": "Manage CompShare GPU cloud resources and MiniMax H3 media tasks through the compshare CLI.",
+  "version": "0.5.10",
+  "description": "Manage CompShare GPU cloud resources and generate video, images, and speech with the compshare CLI.",
   "author": {
     "name": "CompShare"
   },
@@ -13,7 +13,7 @@
       "interface": {
         "displayName": "CompShare CLI",
         "shortDescription": "GPU and AI media workflows",
-        "longDescription": "Manage CompShare GPU instances, images, disks, networking and teams. Connect over SSH, transfer files and run durable remote jobs. Create and inspect MiniMax H3 video, image and speech tasks. Requires Python 3.9 or later, the locally installed compshare-cli package and your own CompShare API credentials; media generation uses a separate model API key. Inspect prices and dry runs, and approve resource changes before execution.",
+        "longDescription": "Manage CompShare GPU instances, images, disks, networking and teams. Connect over SSH, transfer files and run durable remote jobs. Use compshare aigc to generate video, images, and speech and request video quotes. Requires Python 3.9 or later, the locally installed compshare-cli package and CompShare API credentials. Media generation uses a separate model API key. Inspect prices and dry runs, and approve resource changes before execution.",
         "developerName": "CompShare",
         "category": "Developer Tools",
         "websiteURL": "https://github.com/compshare-cn/compshare-cli",
@@ -21,11 +21,11 @@
         "composerIcon": "./connector/compshare/icon.svg",
         "logo": "./connector/compshare/icon.svg",
         "defaultPrompt": [
-          "Use $compshare-cli:compshare-cli to manage CompShare GPU or MiniMax H3 resources safely."
+          "Use $compshare-cli:compshare-cli to manage CompShare GPU instances or generate media."
         ]
       },
       "publication": {
-        "release_notes": "Adds CPod command execution, MiniMax-H3-Image and IndexTTS2 support, and 10,000-character H3 video prompts. Fixes image creation progress and adds community favorites and project-scoped CFS attachment."
+        "release_notes": "Adds the aigc command for video, audio, and image generation. Browse video models, get quotes, upload references, submit batches, and retrieve results. Existing minimax commands remain available, with H3 video prompts up to 15,000 characters."
       }
     }
   }

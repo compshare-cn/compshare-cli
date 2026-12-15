@@ -100,9 +100,9 @@ def test_create_posts_content_with_auth_and_idempotency(monkeypatch) -> None:
 
 
 def test_prompt_length_boundary() -> None:
-    prompt = "猫" * 10000
+    prompt = "猫" * 15000
     assert minimax._content(prompt, None, None, [], [], []) == [{"type": "text", "text": prompt}]
-    with pytest.raises(UsageError, match="10000"):
+    with pytest.raises(UsageError, match="15000"):
         minimax._content(f"{prompt}a", None, None, [], [], [])
 
 

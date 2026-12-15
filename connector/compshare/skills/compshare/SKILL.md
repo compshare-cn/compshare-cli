@@ -1,16 +1,16 @@
 ---
 name: compshare
-description: Manage CompShare GPU cloud resources and MiniMax H3 media tasks through the controlled CompShare MCP bridge.
-description_zh: 通过受控 CompShare MCP 桥接查询和管理优云智算 GPU 云资源及 MiniMax H3 视频、图片和语音任务。
-description_en: Manage CompShare GPU cloud resources and MiniMax H3 media tasks through the controlled CompShare MCP bridge.
-version: "0.5.9"
+description: Manage CompShare GPU cloud resources and media generation tasks through the controlled CompShare MCP bridge.
+description_zh: 通过受控 CompShare MCP 桥接查询和管理优云智算 GPU 云资源及视频、图片和语音生成任务。
+description_en: Manage CompShare GPU cloud resources and media generation tasks through the controlled CompShare MCP bridge.
+version: "0.5.10"
 author: "CompShare"
 ---
 
 # CompShare 优云智算
 
 通过本 Connector 提供的 MCP 工具查询和管理 GPU 实例、镜像、云盘、US3、CFS、独享带宽、
-团队资源与 MiniMax H3 视频、图片和语音任务。凭证由 WorkBuddy Token 表单注入；不要要求用户在对话中
+团队资源与视频、图片和语音生成任务。凭证由 WorkBuddy Token 表单注入；不要要求用户在对话中
 发送公钥、私钥或模型 API Key。
 
 本 Connector 不提供产品知识库问答。用户询问产品文档或政策时，不要猜测，也不要尝试调用
@@ -37,7 +37,7 @@ author: "CompShare"
 ### `compshare_status`
 
 检查 WorkBuddy 是否注入 GPU API 公钥/私钥、当前 CLI 版本和 API 连通性。`minimaxApiKey`
-为 `false` 只影响 MiniMax H3 媒体任务，不影响 GPU 资源。认证失败时，让用户在 Connector 设置中更新
+为 `false` 时需要补充媒体生成密钥。认证失败时，让用户在 Connector 设置中更新
 凭证；不要改用 `compshare config`，也不要索取聊天中的明文密钥。
 
 ```json
@@ -170,46 +170,50 @@ JSON 创建至少提供 GPU、每实例 GPU 数、CPU、内存、镜像、Region
 - 团队列表、详情、成员、账单和审计为只读；团队、邀请、成员备注和额度变更为写操作。
   账单 CSV 导出不通过 MCP 提供；改为读取分页后的结构化账单数据。
 
-## MiniMax H3
+## 视频、图片与语音生成
 
-MiniMax 使用 Token 表单中的独立 `COMPSHARE_MINIMAX_API_KEY`。缺失时让用户编辑 Connector
-凭证，不要把 GPU API 私钥当作模型 Key。
+媒体命令使用 Token 表单中的独立 `COMPSHARE_MINIMAX_API_KEY`。缺失时让用户在 Connector
+凭证中填写视频工作台的 `sk-ml-` 密钥。积分余额和套餐分别用 `aigc points`、`aigc packages` 查询。
 
-视频创建前先读取积分、套餐、已有任务，再通过只读工具调用 `minimax create --dry-run`。
-图片先读取 `minimax image config`，语音先读取 `minimax audio pricing` 和
-`minimax audio voices`；再用相应的 `create --dry-run` 预演。展示分辨率、时长、比例、
-素材及费用影响后确认，使用相同幂等键调用写工具正式创建。重试不确定请求时必须复用
-原幂等键。取消、删除任务和上传参考素材也属于写操作。
+### 通用视频生成
 
-图片默认使用 Qwen-Image-2.1 和 1K。可在 `minimax image config` 和 `minimax image create`
+用 `compshare_read` 调用 `aigc video models`，按返回目录选择模型、模式、尺寸、时长和批量数。
+`aigc video skills` 查询可用 Skill。使用 Skill 时同时传 `--optimize-prompt` 和 `--skill-id`。
+先用只读工具运行 `aigc video quote` 获取积分报价，`aigc video create --dry-run` 仅展示本地请求。
+将报价 `result.data.quote.PointCost` 和请求展示给用户确认后，用 `compshare_write` 调用 `aigc video create --yes`。
+使用 `--idempotency-key` 指定提交标识，重试同一次提交时沿用原键。
+
+`aigc video list/show/output` 走只读工具。用 `result.data.task_ids` 中的 ID 查询状态，成功后用
+`output` 查询成片。连接器会继续脱敏签名 URL。`aigc video cancel TASK_ID --yes` 和
+`aigc video upload FILE --yes` 走写工具。上传结果的 `object_key` 用于 `--first-frame`、`--last-frame`
+或可重复的 `--reference-image`、`--reference-video` 和 `--reference-audio`。[通用视频生成 API](https://compshare.cn/docs/minimax-h3/api/video-generation-api)
+
+`minimax` 兼容入口可继续操作 MiniMax V2 任务，支持公开 URL 或 Data URL 素材，提示词最长
+15,000 个 Unicode 码点。使用 `minimax skill` 管理 V2 Skill。[MiniMax H3 视频 API](https://compshare.cn/docs/minimax-h3/api/minimax-h3-video-api)
+
+### 图片与语音
+
+图片先读取 `aigc image config`，语音先读取 `aigc audio pricing` 和 `aigc audio voices`。
+通过 `create --dry-run` 预演，展示参数及费用影响后确认写入。取消、删除任务和上传素材也属于写操作。
+
+图片默认使用 Qwen-Image-2.1 和 1K。可在 `aigc image config` 和 `aigc image create`
 同时指定 `--model MiniMax-H3-Image`，使用该模型的 1K、2K、4K 档位。所选档位价格为
 `null` 时暂不可用。
 
-视频提示词最多 10,000 字符。视频 4～30 秒均一次生成，包括带参考视频的任务。1080P 在
-4～15 秒时原生生成，在 16～30 秒时从 768P 超分。`--context-ir` 默认关闭，所有时长均
-强烈建议开启，每条任务另收 5 积分；使用 `--skill-id` 时必须同时开启。
-全能参考允许仅用音频，最多 9 张图片、3 段视频、3 段音频，合计最多 12 个；不能与首尾帧混用。
-图片宽高均为 256～5760 像素，宽高比为 0.4～2.5，单张最多 30 MiB。
-参考视频单段最多 50 MiB，参考音频单段最多 15 MiB；单段时长均为 2～15.08 秒，
-视频和音频分别累计，各自合计不超过 15.08 秒。参考视频合计时长向上取整到秒后收费，
-480P 为每秒 5 积分，其他分辨率为每秒 10 积分；图片和音频参考不另收输入费。
+图片和语音参考素材通过 `aigc image upload`、`aigc audio upload` 登记后使用资产 ID。
 
-视频素材支持公开 URL 或 Data URL；图片和语音参考素材通过 `image upload`、
-`audio upload` 登记后使用资产 ID。生成结果 URL 默认脱敏；不要为了显示它而绕过连接器
-的敏感输出限制。
-
-语音默认使用 IndexTTS 2.5。`minimax audio create --model indextts2` 选择 IndexTTS2，支持
+语音默认使用 IndexTTS 2.5。`aigc audio create --model indextts2` 选择 IndexTTS2，支持
 `ZH`、`EN` 及 `pinyin`、`alias` 读音规则。切换模型时使用新的幂等键。
 
-`audio upload --duration-ms` 用于语音参考素材，时长为 500～30000 毫秒，文件最多 15 MiB，
+`aigc audio upload --duration-ms` 用于语音参考素材，时长为 500～30000 毫秒，文件最多 15 MiB，
 与视频生成中的参考音频限制不同。语音生成结果由组织媒体库管理，自动清理默认关闭，
 开启后按组织的保留时长或容量设置清理。未使用的语音参考素材默认保留 7 天；
 保存的自定义音色单独保留。删除已完成任务会同时删除结果文件。
 
 ## 故障恢复
 
-- `authentication` 或 `configuration_error`：让用户在 WorkBuddy Connector 设置中更新两把
-  GPU API 密钥；MiniMax 单独检查可选模型 Key。
+- `authentication` 或 `configuration_error`：检查 WorkBuddy Connector 中对应的凭证。GPU 命令使用公钥和私钥，
+  媒体命令使用单独的模型密钥。
 - `invalid_usage`：调用 `compshare_help` 核对参数、位置和枚举后再试。
 - 无库存：带准确镜像重新搜索，并有意识地放宽 GPU、Region、Zone、CPU、内存、计费或
   磁盘条件。

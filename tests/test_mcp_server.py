@@ -37,6 +37,10 @@ from compshare_cli.mcp_server import (
         ["instance", "job", "prune", "uhost-1", "--dry-run"],
         ["instance", "ssh", "uhost-1", "--print"],
         ["instance", "cp", "uhost-1", "local", ":/remote", "--print"],
+        ["aigc", "video", "quote"],
+        ["aigc", "video", "create", "prompt", "--dry-run"],
+        ["aigc", "audio", "create", "text", "--voice-id", "voice-1", "--dry-run"],
+        ["aigc", "image", "create", "prompt", "--dry-run"],
         ["minimax", "image", "create", "prompt", "--dry-run"],
         ["minimax", "audio", "create", "text", "--voice-id", "voice-1", "--dry-run"],
         ["minimax", "skill", "update", "skill-1", "name", "content", "--dry-run"],
@@ -58,6 +62,11 @@ def test_classifies_read_and_preview_commands(args) -> None:
         ["storage", "cfs", "delete", "cfs-1", "--yes"],
         ["storage", "cfs", "attach", "--instance", "cpod-1", "--yes"],
         ["storage", "cfs", "detach", "--instance", "cpod-1", "--yes"],
+        ["aigc", "video", "create", "prompt", "--yes"],
+        ["aigc", "video", "upload", "reference.png", "--yes"],
+        ["aigc", "video", "cancel", "task-1", "--yes"],
+        ["aigc", "image", "create", "prompt", "--yes"],
+        ["aigc", "audio", "voice-delete", "voice-1", "--yes"],
         ["minimax", "create", "prompt", "--yes"],
         ["minimax", "image", "upload", "reference.png", "--width", "10", "--height", "10"],
         ["minimax", "audio", "voice-delete", "voice-1", "--yes"],
@@ -94,9 +103,41 @@ def test_remote_command_flags_are_not_treated_as_bridge_flags() -> None:
 
 
 def test_bridge_accepts_video_prompts_at_the_api_limit() -> None:
-    assert classify_command(["minimax", "create", "猫" * 10000, "--dry-run"]) is CommandKind.READ
-    with pytest.raises(MCPBridgeError, match="10000 characters"):
-        classify_command(["minimax", "create", "猫" * 10001, "--dry-run"])
+    assert (
+        classify_command(["aigc", "video", "create", "猫" * 15000, "--dry-run"]) is CommandKind.READ
+    )
+    assert classify_command(["minimax", "create", "猫" * 15000, "--dry-run"]) is CommandKind.READ
+    with pytest.raises(MCPBridgeError, match="15000 characters"):
+        classify_command(["minimax", "create", "猫" * 15001, "--dry-run"])
+
+
+def test_video_preview_cannot_submit_when_an_option_consumes_the_flag() -> None:
+    runner = CompShareRunner(environ={})
+    try:
+        response = runner.run(
+            [
+                "aigc",
+                "video",
+                "create",
+                "boat",
+                "--model",
+                "magi-2",
+                "--width",
+                "1920",
+                "--height",
+                "1080",
+                "--duration",
+                "4",
+                "--idempotency-key",
+                "--dry-run",
+                "--yes",
+            ],
+            expected_kind=CommandKind.READ,
+            timeout_seconds=10,
+        )
+    finally:
+        runner.close()
+    assert response["result"]["data"]["dry_run"] is True
 
 
 def _visible_leaf_commands() -> set[tuple[str, ...]]:

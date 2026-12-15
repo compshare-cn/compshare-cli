@@ -4,6 +4,7 @@ import json
 import math
 import os
 import uuid
+from http.client import HTTPException
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence
 from urllib import error as urlerror
@@ -65,7 +66,7 @@ def _api_key(state: Runtime) -> str:
         _fail(
             state,
             "configuration_error",
-            tr("Set {environment} to a MiniMax H3 API key.", environment=API_KEY_ENV),
+            tr("Set {environment} to an AIGC API key.", environment=API_KEY_ENV),
             exit_code=2,
         )
     if not key.startswith("sk-ml-"):
@@ -139,7 +140,7 @@ def _request(
             "api_error",
             _api_message(
                 payload,
-                tr("MiniMax H3 API rejected the request with HTTP {status}.", status=error.code),
+                tr("AIGC API rejected the request with HTTP {status}.", status=error.code),
             ),
             details,
         )
@@ -150,23 +151,24 @@ def _request(
         _fail(
             state,
             "transport_error",
-            tr("Unable to reach the MiniMax H3 API."),
+            tr("Unable to reach the AIGC API."),
             {**details, "reason": str(error)},
         )
 
     if not content:
         return {}
     payload = _try_json(content)
+    details = {"idempotency_key": idempotency_key} if idempotency_key else {}
     if payload is None:
-        _fail(state, "invalid_response", tr("MiniMax H3 API returned an invalid response."))
+        _fail(state, "invalid_response", tr("AIGC API returned an invalid response."), details)
     if payload.get("type") == "error" or (
         isinstance(payload.get("RetCode"), int) and payload["RetCode"] != 0
     ):
         _fail(
             state,
             "api_error",
-            _api_message(payload, tr("MiniMax H3 API rejected the request.")),
-            {"response": payload},
+            _api_message(payload, tr("AIGC API rejected the request.")),
+            {**details, "response": payload},
         )
     return payload
 
@@ -180,8 +182,8 @@ def _content(
     reference_audio: Sequence[str],
 ) -> List[Dict[str, Any]]:
     text = prompt.strip()
-    if len(text) > 10000:
-        raise UsageError(tr("Prompt cannot exceed 10000 characters."))
+    if len(text) > 15000:
+        raise UsageError(tr("Prompt cannot exceed 15000 characters."))
     if (first_frame or last_frame) and (reference_images or reference_videos or reference_audio):
         raise UsageError(tr("Frame inputs cannot be combined with reference inputs."))
     if not text and not (
@@ -241,7 +243,7 @@ def _task_path(task_id: str, *, query: bool) -> str:
 @app.command("create", help="Create a MiniMax H3 video task.")
 def create(
     ctx: typer.Context,
-    prompt: str = typer.Argument("", help="Video prompt; at most 10000 characters."),
+    prompt: str = typer.Argument("", help="Video prompt; at most 15000 characters."),
     model: str = typer.Option("MiniMax-H3", help="Model: MiniMax-H3 or minimax-h3-lite."),
     resolution: str = typer.Option("768P", help="Output resolution: 480P, 768P, 1080P, 2K, or 4K."),
     duration: int = typer.Option(5, min=4, max=30, help="Video duration in seconds (4-30)."),
@@ -450,8 +452,8 @@ def cancel(
 
 def _new_key(value: Optional[str]) -> str:
     key = (value or str(uuid.uuid4())).strip()
-    if not 1 <= len(key) <= 128:
-        raise UsageError(tr("Idempotency key must contain 1-128 characters."))
+    if not 1 <= len(key) <= 128 or not key.isascii() or not key.isprintable():
+        raise UsageError(tr("Idempotency key must contain 1-128 printable ASCII characters."))
     return key
 
 
@@ -511,8 +513,10 @@ def _upload_asset(
     file: Path,
     content_type: str,
     limit: int,
-    extra: Dict[str, int],
+    extra: Dict[str, Any],
     yes: bool,
+    *,
+    metadata: Optional[Dict[str, Any]] = None,
 ) -> None:
     try:
         size = file.stat().st_size
@@ -531,11 +535,16 @@ def _upload_asset(
         "file_name": file.name,
         "content_type": content_type,
         "file_size": size,
+        **(metadata or {}),
     }
     response = _request(state, "POST", f"/{kind}/v1/upload_urls", body=details)
     upload_url = response.get("upload_url")
     object_key = response.get("object_key")
-    if not isinstance(upload_url, str) or parse.urlsplit(upload_url).scheme != "https":
+    try:
+        target = parse.urlsplit(upload_url) if isinstance(upload_url, str) else None
+    except ValueError:
+        target = None
+    if not target or target.scheme != "https" or not target.hostname or target.username is not None:
         _fail(state, "invalid_response", tr("API returned an invalid upload URL."))
     if not isinstance(object_key, str) or not object_key:
         _fail(state, "invalid_response", tr("API returned no upload object key."))
@@ -564,12 +573,11 @@ def _upload_asset(
             tr("Reference upload failed with HTTP {status}.", status=error.code),
             {"http_status": error.code},
         )
-    except (urlerror.URLError, TimeoutError, OSError) as error:
+    except (urlerror.URLError, HTTPException, TimeoutError, OSError, ValueError):
         _fail(
             state,
             "upload_error",
             tr("Unable to upload the reference file."),
-            {"reason": str(error)},
         )
     registered = _request(
         state,
@@ -577,6 +585,10 @@ def _upload_asset(
         f"/{kind}/v1/assets",
         body={**details, "object_key": object_key, **extra},
     )
+    if kind == "video":
+        registered_key = registered.get("object_key")
+        if not isinstance(registered_key, str) or not registered_key:
+            _fail(state, "invalid_response", tr("API returned no registered object key."))
     Renderer(state.json_output, state.show_sensitive).data(registered)
 
 

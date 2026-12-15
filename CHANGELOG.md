@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.5.10
+
+- 新增 `aigc video`，支持通用视频 API 的模型目录、Skill、询价、素材上传、任务管理与成片查询。
+- `aigc image`、`aigc audio`、`aigc points` 和 `aigc packages` 提供统一的媒体入口，保留原有 `minimax` 命令。
+- `minimax create` 的 MiniMax V2 视频提示词上限提高到 15,000 个 Unicode 码点。
+
 ## 0.5.9
 
 - 新增 `instance exec` 和 `instance exec-result`，支持通过 OpenAPI 在 CPod 实例内提交 Bash 命令并查询结果；`instance list` 支持只按地域筛选。

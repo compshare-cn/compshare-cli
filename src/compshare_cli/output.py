@@ -52,7 +52,7 @@ def _is_sensitive_key(key: Any) -> bool:
         or normalized.endswith("password")
         or normalized.endswith("secret")
         or normalized.endswith("token")
-        or normalized.endswith("url")
+        or normalized.endswith(("url", "urls"))
     )
 
 

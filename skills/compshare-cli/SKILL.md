@@ -1,11 +1,11 @@
 ---
 name: compshare-cli
-description: Manage CompShare GPU cloud resources and MiniMax H3 video, image, and speech tasks through the compshare CLI. Use when Codex needs to install or configure compshare-cli, search GPU specifications and inventory, inspect pricing, create or manage instances, connect over SSH, transfer files, run durable remote jobs, manage images, disks, US3, teams or billing, create or inspect MiniMax H3 media, or diagnose CLI problems.
+description: Manage CompShare GPU cloud resources and video, image, and speech tasks through the compshare CLI. Use when Codex needs to install or configure compshare-cli, search GPU specifications and inventory, inspect pricing, create or manage instances, connect over SSH, transfer files, run durable remote jobs, manage images, disks, US3, teams or billing, generate media with CompShare, or diagnose CLI problems.
 ---
 
 # CompShare CLI
 
-Manage CompShare GPU compute and MiniMax H3 from the terminal with the `compshare` command.
+Manage CompShare GPU compute and media generation from the terminal with the `compshare` command.
 
 ## Operating rules
 
@@ -41,7 +41,7 @@ export COMPSHARE_PRIVATE_KEY='...'
 compshare --json doctor
 ```
 
-MiniMax H3 uses a separate model API key:
+Media commands use a separate model API key created in the video workbench:
 
 ```bash
 export COMPSHARE_MINIMAX_API_KEY='sk-ml-...'
@@ -332,100 +332,96 @@ CFS in that zone. They do not purchase CFS if none exists. Use `--no-cfs` to ove
 Back up data and detach instances before deleting CFS. `delete --recycle` may detach stopped
 instances first; it still refuses to delete storage mounted by a running instance.
 
-## MiniMax H3 media tasks
+## Video, image, and speech generation
 
-Inspect points and existing work before creating a task:
+Inspect balances with `compshare --json aigc points` or `compshare --json aigc packages`.
 
-```bash
-compshare --json minimax points
-compshare --json minimax packages
-compshare --json minimax list --status running
-compshare --json minimax show TASK_ID
-```
+### General video generation
 
-Preview the request, then create only after approval. Reuse an explicit idempotency key when
-retrying an uncertain request:
+Choose an available model and its supported mode, width, height, duration, and batch size from
+`aigc video models`. `quote` and live `create` check the current catalog. `create --dry-run`
+previews the local request without API calls. Review the quoted `data.quote.PointCost` before
+creating. Use a unique `--idempotency-key` for each new submission and reuse it for retries.
 
 ```bash
-compshare --json minimax create 'A sailboat crossing a golden sea' \
-  --resolution 1080P --duration 5 --ratio 16:9 \
-  --idempotency-key VIDEO_REQUEST_ID --dry-run
-compshare --json minimax create 'A sailboat crossing a golden sea' \
-  --resolution 1080P --duration 5 --ratio 16:9 \
+compshare --json aigc video models
+compshare --json aigc video quote 'A paper boat drifts across a pond' \
+  --model magi-2 --width 1920 --height 1080 --duration 4
+compshare --json aigc video create 'A paper boat drifts across a pond' \
+  --model magi-2 --width 1920 --height 1080 --duration 4 \
   --idempotency-key VIDEO_REQUEST_ID --yes
+compshare --json aigc video list
+compshare --json aigc video show TASK_ID
+compshare --json aigc video output TASK_ID
 ```
 
-Use `--first-frame` and `--last-frame` for frame-driven video, or repeat
-`--reference-image`, `--reference-video` and `--reference-audio` for reference-driven video.
-Audio references can be used alone, with or without a text prompt. Frame inputs cannot be
-combined with reference inputs. Reference inputs allow up to 9 images, 3 videos and 3 audio
-clips, with at most 12 in total.
+Save the returned `data.task_ids` and poll each with `show` until it reaches a terminal status.
+Use `output` after success and add the global `--show-sensitive` only when the user needs the
+signed URL. Use `aigc video cancel TASK_ID --yes` for an authorized cancellation.
 
-Video prompts can contain up to 10,000 characters. Video supports 480P, 768P, 1080P, 2K and 4K
-with durations from 4 to 30 seconds. The API generates 1080P natively at 4–15 seconds and
-upscales from 768P at 16–30 seconds. `--context-ir` is optional for every duration and off by
-default; it is strongly recommended and adds 5 points per task. Use `minimax skill list` to
-find a Skill, then pass both `--context-ir` and `--skill-id`.
+Upload local references with `compshare --json aigc video upload FILE --yes`. Include `--width`
+and `--height` for images and videos. For audio and videos, pass `--duration` in whole seconds
+or `--duration-seconds` for fractional seconds. The CLI infers `--kind` from the file extension
+and accepts `--folder-id` to select the destination. Pass the returned `object_key` to `--first-frame`,
+`--last-frame`, or the repeatable `--reference-image`, `--reference-video`, and `--reference-audio`.
+The CLI infers the mode from the supplied media. Pass the catalog's `--mode` explicitly when
+estimating a supported frame or reference quote before uploading its media.
 
-Video inputs may use publicly accessible URLs or Data URLs. Images must be at most 30 MiB,
-with each dimension between 256 and 5760 pixels and a width/height ratio between 0.4 and 2.5.
-Reference videos allow at most 50 MiB per file; reference audio allows 15 MiB. Each video or
-audio clip must be 2-15.08 seconds long, and each media type has a separate total duration
-limit of 15.08 seconds. Input limits are independent of the output video duration.
-Video references add 5 points per input second at 480P or 10 at higher resolutions, with
-durations summed before rounding up to whole seconds. Image and audio references add no
-input fee. For callbacks, pass `--callback-url` and set `COMPSHARE_MINIMAX_CALLBACK_TOKEN`
-if the receiver validates a token.
-Generated video URLs stay redacted unless the user explicitly needs them and `--show-sensitive`
-is added as a root option.
+Use `aigc video skills` for Skill IDs and pass both `--optimize-prompt` and `--skill-id` when
+using a Skill. MiniMax H3 (`minimax-h3`) uses 768p dimensions with `--super-resolution` for
+1080p, 2K, or 4K. MiniMax H3 Lite (`minimax-h3-lite`) has its own catalog modes, durations, and
+direct output dimensions. [General Video API](https://compshare.cn/docs/minimax-h3/api/video-generation-api)
 
-Cancellation reads the current task before submitting the request:
+### MiniMax V2 compatibility
 
-```bash
-compshare --json minimax cancel TASK_ID --yes
-```
+Existing `minimax create/list/show/cancel` workflows continue to use the V2 API. `minimax create`
+accepts URL or Data URL references and prompts up to 15,000 Unicode code points. For native 1080P
+use `--resolution 1080P --duration 5`, or choose another duration from 4 to 15 seconds. Use
+`minimax skill` to manage V2 Skills. `--model minimax-h3-lite` remains a V2 compatibility alias.
+[MiniMax H3 Video API](https://compshare.cn/docs/minimax-h3/api/minimax-h3-video-api)
+
+### Image and speech tasks
 
 For images, inspect current pricing before creating a task. Each request creates one image.
 Qwen-Image-2.1 is the default model, with 1K and 2K tiers. Pass `--model MiniMax-H3-Image` to
-both `minimax image config` and `minimax image create` to use H3, which also supports 4K and
+both `aigc image config` and `aigc image create` to use H3, which also supports 4K and
 the ratios 21:9, 5:4 and 4:5. The default resolution is 1K. A `null` tier price in the
 selected model's configuration means that tier is unavailable.
 
 ```bash
-compshare --json minimax image config
-compshare --json minimax image list --status queued
-compshare --json minimax image create 'A cat on the moon' --resolution 1K \
+compshare --json aigc image config
+compshare --json aigc image list --status queued
+compshare --json aigc image create 'A cat on the moon' --resolution 1K \
   --idempotency-key IMAGE_REQUEST_ID --dry-run
-compshare --json minimax image create 'A cat on the moon' --resolution 1K \
+compshare --json aigc image create 'A cat on the moon' --resolution 1K \
   --idempotency-key IMAGE_REQUEST_ID --yes
-compshare --json minimax image show TASK_ID
+compshare --json aigc image show TASK_ID
 ```
 
-For reference images, `minimax image upload FILE --width PIXELS --height PIXELS --yes`
+For reference images, `aigc image upload FILE --width PIXELS --height PIXELS --yes`
 returns an asset ID; repeat `--reference-asset ASSET_ID` when creating an image. Check the
 actual dimensions before upload because the API validates them.
 
 For speech, inspect pricing and voices before creating a task:
 
 ```bash
-compshare --json minimax audio pricing
-compshare --json minimax audio voices --kind preset
-compshare --json minimax audio create 'Hello from CompShare.' --voice-id VOICE_ID \
+compshare --json aigc audio pricing
+compshare --json aigc audio voices --kind preset
+compshare --json aigc audio create 'Hello from CompShare.' --voice-id VOICE_ID \
   --idempotency-key SPEECH_REQUEST_ID --dry-run
-compshare --json minimax audio create 'Hello from CompShare.' --voice-id VOICE_ID \
+compshare --json aigc audio create 'Hello from CompShare.' --voice-id VOICE_ID \
   --idempotency-key SPEECH_REQUEST_ID --yes
-compshare --json minimax audio show TASK_ID
+compshare --json aigc audio show TASK_ID
 ```
 
-Speech defaults to IndexTTS 2.5. Pass `--model indextts2` to `minimax audio create` to use
+Speech defaults to IndexTTS 2.5. Pass `--model indextts2` to `aigc audio create` to use
 IndexTTS2, which supports `ZH` and `EN` and the `pinyin` and `alias` pronunciation rules.
 Both models use the same voice and asset IDs. Use a new idempotency key when switching models.
 
-For an authorized reference recording, `minimax audio upload FILE --duration-ms MS --yes`
-accepts 500-30000 milliseconds and at most 15 MiB, and returns an asset ID. These speech
-reference limits differ from the audio references used for video generation above.
+For an authorized reference recording, `aigc audio upload FILE --duration-ms MS --yes`
+accepts 500-30000 milliseconds and at most 15 MiB, and returns an asset ID.
 Use `--voice-source asset --asset-id ASSET_ID`, or save it with
-`minimax audio voice-create ASSET_ID NAME --yes` and then use `--voice-source custom --voice-id VOICE_ID`.
+`aigc audio voice-create ASSET_ID NAME --yes` and then use `--voice-source custom --voice-id VOICE_ID`.
 Generated image and speech URLs stay redacted unless the user explicitly needs them and
 `--show-sensitive` is added as a root option. Speech output is managed in the organization's
 media library; automatic cleanup is off by default and follows organization retention or

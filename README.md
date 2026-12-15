@@ -1,13 +1,13 @@
 # CompShare CLI
 
-在终端管理优云智算 GPU 实例、镜像、云盘、US3 / CFS 存储、独享带宽、团队资源和 MiniMax H3 视频、图片、语音任务。
+在终端管理优云智算 GPU 实例、镜像、云盘、US3 / CFS 存储、独享带宽、团队资源和视频、图片、语音生成任务。
 
 - 交互式创建实例，实时查询规格、库存和价格
 - 支持批量生命周期操作、等待状态和跨地域查询
 - 支持可断线恢复的远程任务、状态查询和增量日志读取
 - 支持社区/自定义镜像、云盘、CFS 文件存储、团队额度与账单
 - 支持独享带宽询价、购买、改配、退款预估及实例 EIP 切换
-- 支持 MiniMax H3 视频、Qwen-Image 与 MiniMax-H3-Image 图片、IndexTTS 2.5 与 IndexTTS2 语音任务，以及素材上传、视频 Skill 和积分查询
+- 支持多模型视频生成与询价、图片和语音任务，以及素材上传、视频 Skill 和积分查询
 - 默认中文帮助，可切换英文；所有命令支持 JSON 输出
 
 ## 安装
@@ -68,21 +68,12 @@ compshare instance ssh INSTANCE_ID
 compshare --json instance ssh INSTANCE_ID -- nvidia-smi
 compshare --json instance ssh INSTANCE_ID -- sh -lc 'cd /workspace && pwd'
 
-# MiniMax H3：先预演，再创建
-compshare --json minimax create '一只猫在海边奔跑' --dry-run
-compshare --json minimax create '一只猫在海边奔跑' --yes
-compshare --json minimax points
-
 # 查看帮助
 compshare -h
 compshare instance -h
 ```
 
 容器实例可用 `compshare --json instance exec cpod-xxx 'nvidia-smi'` 通过 OpenAPI 提交命令，再用 `compshare --json instance exec-result TASK_ID` 查询结果。[容器命令 OpenAPI](https://compshare.cn/docs/gpus/instance/runcompshareinstancecommand)
-
-生成原生 1080P 视频时，使用 `minimax create --resolution 1080P` 并将 `--duration` 设为 4–15 秒。视频提示词最长 10,000 字符。[H3 视频 API](https://compshare.cn/docs/minimax-h3/api/minimax-h3-video-api)
-
-图片任务可用 `minimax image create --model MiniMax-H3-Image` 选用 H3，语音任务可用 `minimax audio create --model indextts2` 选用 IndexTTS2。[H3 图片 API](https://compshare.cn/docs/minimax-h3/api/minimax-h3-image-api) · [IndexTTS2 API](https://compshare.cn/docs/minimax-h3/api/indextts2-api)
 
 ## 命令概览
 
@@ -93,9 +84,29 @@ compshare instance   GPU 实例、规格、库存、价格和生命周期
 compshare image      平台、自定义、社区及共享镜像
 compshare storage    云盘、US3 挂载和 CFS 文件存储
 compshare bandwidth  独享带宽和实例 EIP 带宽归属
-compshare minimax    MiniMax H3 视频、图片、语音、Skill 和积分
+compshare aigc       视频、图片、语音、素材、Skill 和积分
+compshare minimax    兼容入口及 MiniMax V2 视频任务
 compshare team       团队、邀请、成员额度、账单和审计
 ```
+
+## 视频、图片与语音生成
+
+先用 `aigc video models` 查看可用模型，加上 `--model magi-2` 可查看该模型的尺寸、时长和素材要求。用同一组参数查询报价并创建任务，将 `VIDEO_REQUEST_ID` 替换为本次提交的唯一值。
+
+```bash
+compshare aigc video models
+compshare aigc video models --model magi-2
+compshare --json aigc video quote '纸船漂过池塘' --model magi-2 \
+  --width 1920 --height 1080 --duration 4
+compshare --json aigc video create '纸船漂过池塘' --model magi-2 \
+  --width 1920 --height 1080 --duration 4 --idempotency-key VIDEO_REQUEST_ID --dry-run
+```
+
+确认后将 `--dry-run` 换成 `--yes`，保存返回的任务 ID。用 `aigc video show TASK_ID` 查询进度，成功后用 `compshare --json --show-sensitive aigc video output TASK_ID` 获取成片链接。参考素材由 `aigc video upload` 登记，首尾帧和参考素材选项接收返回的 `object_key`。[通用视频生成 API](https://compshare.cn/docs/minimax-h3/api/video-generation-api)
+
+用 `aigc image create --model MiniMax-H3-Image` 选择 H3 图片模型，用 `aigc audio create --model indextts2` 切换语音模型。积分余额和套餐分别用 `aigc points` 和 `aigc packages` 查询。[H3 图片 API](https://compshare.cn/docs/minimax-h3/api/minimax-h3-image-api) · [IndexTTS2 API](https://compshare.cn/docs/minimax-h3/api/indextts2-api)
+
+使用 `aigc video` 生成 H3 高分辨率视频时，传入同画幅的 768p 宽高和 `--super-resolution 1080p`、`2k` 或 `4k`。原有脚本可继续使用 `minimax`。MiniMax V2 的 `minimax create` 支持公开素材 URL 和最长 15,000 个 Unicode 码点的提示词。原生 1080P 使用 `minimax create --resolution 1080P`，时长为 4–15 秒。[MiniMax H3 视频 API](https://compshare.cn/docs/minimax-h3/api/minimax-h3-video-api)
 
 ## 云存储 Pro（CFS）
 
@@ -125,7 +136,7 @@ compshare-mcp
 ```
 
 正式 Connector 使用 `uvx` 从 PyPI 安装固定版本，并将只读、预演和需要明确确认的写操作
-分开暴露。MiniMax H3 使用表单中可选的独立模型 API Key。
+分开暴露。媒体命令使用表单中可选的视频工作台 API Key。
 
 ## Codex Plugin
 

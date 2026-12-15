@@ -31,14 +31,14 @@
     },
     {
       "key": "COMPSHARE_MINIMAX_API_KEY",
-      "label": "MiniMax H3 API Key（可选）",
-      "label_en": "MiniMax H3 API Key (optional)",
+      "label": "视频工作台 API Key（可选）",
+      "label_en": "Video Workbench API Key (optional)",
       "type": "password",
       "required": false,
       "placeholder": "模型 API 服务 → API KEY（sk-ml-...）",
       "placeholder_en": "Model API Service -> API KEY (sk-ml-...)",
-      "description": "仅在通过连接器创建或管理 MiniMax H3 视频、图片或语音任务时需要。",
-      "description_en": "Required only for creating or managing MiniMax H3 video, image, or speech tasks through this connector."
+      "description": "在视频工作台创建以 sk-ml- 开头的密钥，用于通过连接器操作视频、图片或语音任务。",
+      "description_en": "Enter the sk-ml- key from the video workbench to use video, image, or speech commands through this connector."
     }
   ]
 }

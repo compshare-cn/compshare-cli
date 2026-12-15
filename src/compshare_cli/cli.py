@@ -10,7 +10,7 @@ from typer.completion import completion_init, install_callback
 from typer.main import get_command
 
 from compshare_cli import __version__
-from compshare_cli.commands import bandwidth, image, instance, minimax, storage, team
+from compshare_cli.commands import bandwidth, image, instance, minimax, storage, team, video
 from compshare_cli.commands import doctor as doctor_command
 from compshare_cli.commands.common import confirm
 from compshare_cli.config import DEFAULT_PROFILE, ConfigStore, Profile
@@ -44,7 +44,7 @@ class RootGroup(typer_core.TyperGroup):
 
 app = typer.Typer(
     name="compshare",
-    help="Manage CompShare GPU compute and MiniMax H3 from the terminal.",
+    help="Manage CompShare GPU compute and AIGC from the terminal.",
     cls=RootGroup,
     no_args_is_help=True,
     add_completion=False,
@@ -54,7 +54,14 @@ app.add_typer(instance.app, name="instance")
 app.add_typer(image.app, name="image")
 app.add_typer(storage.app, name="storage")
 app.add_typer(bandwidth.app, name="bandwidth")
-app.add_typer(minimax.app, name="minimax")
+aigc_app = typer.Typer(help="Generate video, audio, and images.", no_args_is_help=True)
+aigc_app.add_typer(video.app, name="video")
+aigc_app.add_typer(minimax.audio_app, name="audio")
+aigc_app.add_typer(minimax.image_app, name="image")
+aigc_app.command("points", help="Show the AIGC point balance.")(minimax.points)
+aigc_app.command("packages", help="List AIGC point packages.")(minimax.packages)
+app.add_typer(aigc_app, name="aigc")
+app.add_typer(minimax.app, name="minimax", hidden=True)
 app.add_typer(team.app, name="team")
 config_app = typer.Typer(
     help="Manage credential profiles.",

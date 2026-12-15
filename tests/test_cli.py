@@ -57,6 +57,10 @@ def isolate_ssh_cache(monkeypatch, tmp_path) -> None:
         ["storage", "disk", "--help"],
         ["storage", "cfs", "--help"],
         ["bandwidth", "--help"],
+        ["aigc", "--help"],
+        ["aigc", "video", "--help"],
+        ["aigc", "audio", "--help"],
+        ["aigc", "image", "--help"],
         ["minimax", "--help"],
         ["team", "--help"],
         ["team", "invite", "--help"],
@@ -67,6 +71,19 @@ def test_help_tree(args) -> None:
     result = runner.invoke(cli.app, args)
     assert result.exit_code == 0
     assert "Usage:" in result.stdout
+
+
+def test_aigc_help_keeps_compute_images_separate_and_hides_legacy_entry(capsys):
+    def commands(*path):
+        cli.main(["--json", *path, "--help"])
+        return {item["name"] for item in _json_data(capsys.readouterr().out)["commands"]}
+
+    root = commands()
+    assert {"aigc", "image"} <= root
+    assert "minimax" not in root
+    assert {"video", "audio", "image"} <= commands("aigc")
+    for group in ("image", "audio"):
+        assert commands("aigc", group) == commands("minimax", group)
 
 
 def test_global_json_is_accepted_before_command(capsys) -> None:
@@ -383,7 +400,7 @@ def test_lang_option_persists_help_language(monkeypatch, tmp_path, capsys) -> No
 
     cli.main(["--lang", "en", "--help"])
     changed = capsys.readouterr().out
-    assert "Manage CompShare GPU compute and MiniMax H3 from the terminal" in changed
+    assert "Manage CompShare GPU compute and AIGC from the terminal" in changed
     assert json.loads(config_file.read_text(encoding="utf-8"))["language"] == "en"
 
     cli.main(["instance", "--help"])

@@ -56,6 +56,12 @@ _READ_COMMANDS = {
     ("storage", "cfs", "refund"),
     ("bandwidth", "list"),
     ("bandwidth", "instances"),
+    ("aigc", "video", "models"),
+    ("aigc", "video", "skills"),
+    ("aigc", "video", "quote"),
+    ("aigc", "video", "list"),
+    ("aigc", "video", "show"),
+    ("aigc", "video", "output"),
     ("minimax", "show"),
     ("minimax", "list"),
     ("minimax", "packages"),
@@ -125,6 +131,9 @@ _WRITE_COMMANDS = {
     ("bandwidth", "resize"),
     ("bandwidth", "delete"),
     ("bandwidth", "switch"),
+    ("aigc", "video", "create"),
+    ("aigc", "video", "cancel"),
+    ("aigc", "video", "upload"),
     ("minimax", "create"),
     ("minimax", "cancel"),
     ("minimax", "image", "create"),
@@ -174,6 +183,7 @@ _DRY_RUN_COMMANDS = {
     ("bandwidth", "create"),
     ("bandwidth", "resize"),
     ("bandwidth", "delete"),
+    ("aigc", "video", "create"),
     ("minimax", "create"),
     ("minimax", "image", "create"),
     ("minimax", "audio", "create"),
@@ -181,6 +191,15 @@ _DRY_RUN_COMMANDS = {
     ("minimax", "skill", "create"),
     ("minimax", "skill", "update"),
 }
+# The two entry points share the same image, audio and balance commands.
+for commands in (_READ_COMMANDS, _WRITE_COMMANDS, _DRY_RUN_COMMANDS):
+    commands.update(
+        {
+            ("aigc", *path[1:])
+            for path in commands
+            if path[0] == "minimax" and path[1] in {"image", "audio", "points", "packages"}
+        }
+    )
 _PRINT_ONLY_COMMANDS = {("instance", "ssh"), ("instance", "cp")}
 _FORBIDDEN_FLAGS = {
     "--help",
@@ -223,7 +242,7 @@ _CHILD_ENVIRONMENT = {
     "WINDIR",
 }
 _MAX_ARGS = 128
-_MAX_ARG_LENGTH = 10000
+_MAX_ARG_LENGTH = 15000
 _MAX_OUTPUT_BYTES = 2 * 1024 * 1024
 _MAX_TIMEOUT_SECONDS = 900
 
@@ -422,6 +441,11 @@ class CompShareRunner:
             raise MCPBridgeError(
                 f"command is classified as {actual_kind.value}; use compshare_{actual_kind.value}"
             )
+        if actual_kind is CommandKind.READ:
+            command = _matching_command(normalized)
+            if command in _DRY_RUN_COMMANDS:
+                # Pin preview mode before any options that could consume "--dry-run" as a value.
+                normalized.insert(len(command), "--dry-run")
         timeout = _validate_timeout(timeout_seconds)
         try:
             completed = self._invoke(normalized, timeout)

@@ -3,7 +3,7 @@ name: compshare
 description: Manage CompShare GPU cloud resources and media generation tasks through the controlled CompShare MCP bridge.
 description_zh: 通过受控 CompShare MCP 桥接查询和管理优云智算 GPU 云资源及视频、图片和语音生成任务。
 description_en: Manage CompShare GPU cloud resources and media generation tasks through the controlled CompShare MCP bridge.
-version: "0.5.10"
+version: "0.5.11"
 author: "CompShare"
 ---
 
@@ -177,7 +177,8 @@ JSON 创建至少提供 GPU、每实例 GPU 数、CPU、内存、镜像、Region
 
 ### 通用视频生成
 
-用 `compshare_read` 调用 `aigc video models`，按返回目录选择模型、模式、尺寸、时长和批量数。
+用 `compshare_read` 调用 `aigc video models`，再用 `aigc video models --model MODEL` 查看规格。
+迁移视频脚本时，从目录中选择匹配目标分辨率和画幅的 `--width`、`--height`。
 `aigc video skills` 查询可用 Skill。使用 Skill 时同时传 `--optimize-prompt` 和 `--skill-id`。
 先用只读工具运行 `aigc video quote` 获取积分报价，`aigc video create --dry-run` 仅展示本地请求。
 将报价 `result.data.quote.PointCost` 和请求展示给用户确认后，用 `compshare_write` 调用 `aigc video create --yes`。
@@ -185,11 +186,9 @@ JSON 创建至少提供 GPU、每实例 GPU 数、CPU、内存、镜像、Region
 
 `aigc video list/show/output` 走只读工具。用 `result.data.task_ids` 中的 ID 查询状态，成功后用
 `output` 查询成片。连接器会继续脱敏签名 URL。`aigc video cancel TASK_ID --yes` 和
-`aigc video upload FILE --yes` 走写工具。上传结果的 `object_key` 用于 `--first-frame`、`--last-frame`
-或可重复的 `--reference-image`、`--reference-video` 和 `--reference-audio`。[通用视频生成 API](https://compshare.cn/docs/minimax-h3/api/video-generation-api)
-
-`minimax` 兼容入口可继续操作 MiniMax V2 任务，支持公开 URL 或 Data URL 素材，提示词最长
-15,000 个 Unicode 码点。使用 `minimax skill` 管理 V2 Skill。[MiniMax H3 视频 API](https://compshare.cn/docs/minimax-h3/api/minimax-h3-video-api)
+`aigc video upload FILE --yes` 走写工具。上传图片和视频时提供宽高，上传音频和视频时提供时长。
+上传结果的 `result.data.object_key` 用于 `--first-frame`、`--last-frame` 或可重复的
+`--reference-image`、`--reference-video` 和 `--reference-audio`。[通用视频生成 API](https://compshare.cn/docs/minimax-h3/api/video-generation-api)
 
 ### 图片与语音
 

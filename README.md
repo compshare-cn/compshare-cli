@@ -85,7 +85,6 @@ compshare image      平台、自定义、社区及共享镜像
 compshare storage    云盘、US3 挂载和 CFS 文件存储
 compshare bandwidth  独享带宽和实例 EIP 带宽归属
 compshare aigc       视频、图片、语音、素材、Skill 和积分
-compshare minimax    兼容入口及 MiniMax V2 视频任务
 compshare team       团队、邀请、成员额度、账单和审计
 ```
 
@@ -102,11 +101,11 @@ compshare --json aigc video create '纸船漂过池塘' --model magi-2 \
   --width 1920 --height 1080 --duration 4 --idempotency-key VIDEO_REQUEST_ID --dry-run
 ```
 
-确认后将 `--dry-run` 换成 `--yes`，保存返回的任务 ID。用 `aigc video show TASK_ID` 查询进度，成功后用 `compshare --json --show-sensitive aigc video output TASK_ID` 获取成片链接。参考素材由 `aigc video upload` 登记，首尾帧和参考素材选项接收返回的 `object_key`。[通用视频生成 API](https://compshare.cn/docs/minimax-h3/api/video-generation-api)
+确认后将 `--dry-run` 换成 `--yes`，保存返回的任务 ID。用 `aigc video show TASK_ID` 查询进度，成功后用 `compshare --json --show-sensitive aigc video output TASK_ID` 获取成片链接。
+
+迁移视频脚本时，按模型目录设置 `--model`、`--width`、`--height` 和 `--duration`。用 `compshare --json aigc video upload FILE --width W --height H --yes` 登记图片素材，将返回的 `data.object_key` 传给 `--first-frame`、`--last-frame` 或 `--reference-image`。参考视频和音频也先登记，再将 `object_key` 传给对应的参考素材选项。生成 H3 高分辨率视频时，选择与目标画幅匹配的 768p 尺寸，并通过 `--super-resolution` 指定 `1080p`、`2k` 或 `4k`。[通用视频生成 API](https://compshare.cn/docs/minimax-h3/api/video-generation-api)
 
 用 `aigc image create --model MiniMax-H3-Image` 选择 H3 图片模型，用 `aigc audio create --model indextts2` 切换语音模型。积分余额和套餐分别用 `aigc points` 和 `aigc packages` 查询。[H3 图片 API](https://compshare.cn/docs/minimax-h3/api/minimax-h3-image-api) · [IndexTTS2 API](https://compshare.cn/docs/minimax-h3/api/indextts2-api)
-
-使用 `aigc video` 生成 H3 高分辨率视频时，传入同画幅的 768p 宽高和 `--super-resolution 1080p`、`2k` 或 `4k`。原有脚本可继续使用 `minimax`。MiniMax V2 的 `minimax create` 支持公开素材 URL 和最长 15,000 个 Unicode 码点的提示词。原生 1080P 使用 `minimax create --resolution 1080P`，时长为 4–15 秒。[MiniMax H3 视频 API](https://compshare.cn/docs/minimax-h3/api/minimax-h3-video-api)
 
 ## 云存储 Pro（CFS）
 

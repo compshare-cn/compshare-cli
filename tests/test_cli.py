@@ -61,7 +61,6 @@ def isolate_ssh_cache(monkeypatch, tmp_path) -> None:
         ["aigc", "video", "--help"],
         ["aigc", "audio", "--help"],
         ["aigc", "image", "--help"],
-        ["minimax", "--help"],
         ["team", "--help"],
         ["team", "invite", "--help"],
         ["team", "billing", "--help"],
@@ -73,7 +72,7 @@ def test_help_tree(args) -> None:
     assert "Usage:" in result.stdout
 
 
-def test_aigc_help_keeps_compute_images_separate_and_hides_legacy_entry(capsys):
+def test_aigc_help_keeps_compute_images_separate(capsys):
     def commands(*path):
         cli.main(["--json", *path, "--help"])
         return {item["name"] for item in _json_data(capsys.readouterr().out)["commands"]}
@@ -81,9 +80,20 @@ def test_aigc_help_keeps_compute_images_separate_and_hides_legacy_entry(capsys):
     root = commands()
     assert {"aigc", "image"} <= root
     assert "minimax" not in root
-    assert {"video", "audio", "image"} <= commands("aigc")
-    for group in ("image", "audio"):
-        assert commands("aigc", group) == commands("minimax", group)
+    assert commands("aigc") == {"video", "audio", "image", "points", "packages"}
+    assert "favorite" in commands("image")
+    assert "upload" in commands("aigc", "image")
+
+
+@pytest.mark.parametrize("args", [["points"], ["--help"], ["image", "--help"]])
+def test_removed_minimax_command_returns_usage_error(capsys, args):
+    with pytest.raises(SystemExit) as raised:
+        cli.main(["--json", "minimax", *args])
+
+    assert raised.value.code == 2
+    error = _json_error(capsys.readouterr().out)
+    assert error["code"] == "invalid_usage"
+    assert "minimax" in error["message"]
 
 
 def test_global_json_is_accepted_before_command(capsys) -> None:

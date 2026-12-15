@@ -4,7 +4,7 @@ import pytest
 from typer.testing import CliRunner
 
 from compshare_cli import cli
-from compshare_cli.commands import minimax
+from compshare_cli.commands import aigc
 
 runner = CliRunner()
 
@@ -52,12 +52,12 @@ def test_image_create_sends_documented_payload(monkeypatch, options, aspect_rati
         )
         return FakeResponse({"task_id": "image-1"})
 
-    monkeypatch.setattr(minimax.request, "urlopen", fake_urlopen)
+    monkeypatch.setattr(aigc.request, "urlopen", fake_urlopen)
     result = runner.invoke(
         cli.app,
         [
             "--json",
-            "minimax",
+            "aigc",
             "image",
             "create",
             "一只猫",
@@ -90,9 +90,9 @@ def test_image_config_selects_h3_model(monkeypatch):
         assert req.full_url == "https://cp.compshare.cn/image/v1/config?model=MiniMax-H3-Image"
         return FakeResponse({"model": "MiniMax-H3-Image", "available": True})
 
-    monkeypatch.setattr(minimax.request, "urlopen", fake_urlopen)
+    monkeypatch.setattr(aigc.request, "urlopen", fake_urlopen)
     result = runner.invoke(
-        cli.app, ["--json", "minimax", "image", "config", "--model", "MiniMax-H3-Image"]
+        cli.app, ["--json", "aigc", "image", "config", "--model", "MiniMax-H3-Image"]
     )
     assert result.exit_code == 0, result.output
     assert json.loads(result.stdout)["data"]["model"] == "MiniMax-H3-Image"
@@ -101,7 +101,7 @@ def test_image_config_selects_h3_model(monkeypatch):
 @pytest.mark.parametrize("options", [["--resolution", "4K"], ["--ratio", "5:4"]])
 def test_qwen_image_rejects_h3_only_options(options):
     result = runner.invoke(
-        cli.app, ["--json", "minimax", "image", "create", "一只猫", *options, "--dry-run"]
+        cli.app, ["--json", "aigc", "image", "create", "一只猫", *options, "--dry-run"]
     )
     assert result.exit_code != 0
 
@@ -113,10 +113,10 @@ def test_image_list_repeats_status_query(monkeypatch):
         captured["url"] = req.full_url
         return FakeResponse({"items": [], "total": 0})
 
-    monkeypatch.setattr(minimax.request, "urlopen", fake_urlopen)
+    monkeypatch.setattr(aigc.request, "urlopen", fake_urlopen)
     result = runner.invoke(
         cli.app,
-        ["--json", "minimax", "image", "list", "--status", "queued", "--status", "generating"],
+        ["--json", "aigc", "image", "list", "--status", "queued", "--status", "generating"],
     )
     assert result.exit_code == 0, result.output
     assert captured["url"] == (
@@ -133,12 +133,12 @@ def test_audio_create_sends_voice_and_emotion(monkeypatch, model):
         captured.update(url=req.full_url, body=json.loads(req.data))
         return FakeResponse({"task_id": "speech-1"})
 
-    monkeypatch.setattr(minimax.request, "urlopen", fake_urlopen)
+    monkeypatch.setattr(aigc.request, "urlopen", fake_urlopen)
     result = runner.invoke(
         cli.app,
         [
             "--json",
-            "minimax",
+            "aigc",
             "audio",
             "create",
             "欢迎来到重庆",
@@ -220,7 +220,7 @@ def test_audio_create_sends_voice_and_emotion(monkeypatch, model):
     ],
 )
 def test_audio_create_rejects_invalid_options(args):
-    result = runner.invoke(cli.app, ["--json", "minimax", "audio", *args])
+    result = runner.invoke(cli.app, ["--json", "aigc", "audio", *args])
     assert result.exit_code != 0
 
 
@@ -267,10 +267,10 @@ def test_reference_upload_uses_signed_url_then_registers(
             return FakeResponse({})
         return FakeResponse(register_response)
 
-    monkeypatch.setattr(minimax.request, "urlopen", fake_urlopen)
+    monkeypatch.setattr(aigc.request, "urlopen", fake_urlopen)
     result = runner.invoke(
         cli.app,
-        ["--json", "minimax", kind, "upload", str(file), *flags, "--yes"],
+        ["--json", "aigc", kind, "upload", str(file), *flags, "--yes"],
     )
     assert result.exit_code == 0, result.output
     assert [call[0] for call in calls] == ["POST", "PUT", "POST"]
@@ -295,7 +295,7 @@ def test_audio_upload_rejects_out_of_range_duration(monkeypatch, tmp_path, durat
     file = tmp_path / "reference.wav"
     file.write_bytes(b"test-data")
     monkeypatch.setattr(
-        minimax.request,
+        aigc.request,
         "urlopen",
         lambda *args, **kwargs: pytest.fail("invalid duration called the API"),
     )
@@ -304,7 +304,7 @@ def test_audio_upload_rejects_out_of_range_duration(monkeypatch, tmp_path, durat
         cli.app,
         [
             "--json",
-            "minimax",
+            "aigc",
             "audio",
             "upload",
             str(file),
@@ -315,26 +315,6 @@ def test_audio_upload_rejects_out_of_range_duration(monkeypatch, tmp_path, durat
     )
 
     assert result.exit_code == 2
-
-
-def test_video_skill_create_uses_documented_endpoint(monkeypatch):
-    captured = {}
-
-    def fake_urlopen(req, timeout):
-        captured.update(url=req.full_url, method=req.get_method(), body=json.loads(req.data))
-        return FakeResponse({"skill": {"id": "skill-1"}})
-
-    monkeypatch.setattr(minimax.request, "urlopen", fake_urlopen)
-    result = runner.invoke(
-        cli.app,
-        ["--json", "minimax", "skill", "create", "镜头", "保持主体一致", "--yes"],
-    )
-    assert result.exit_code == 0, result.output
-    assert captured == {
-        "url": "https://cp.compshare.cn/minimax/v2/skills",
-        "method": "POST",
-        "body": {"name": "镜头", "content": "保持主体一致", "description": ""},
-    }
 
 
 @pytest.mark.parametrize(
@@ -355,8 +335,8 @@ def test_media_actions_read_before_mutation(monkeypatch, kind, action, method, s
             return FakeResponse({"task": {"task_id": "task/1", "status": "queued"}})
         return FakeResponse({"task_id": "task/1"})
 
-    monkeypatch.setattr(minimax.request, "urlopen", fake_urlopen)
-    result = runner.invoke(cli.app, ["--json", "minimax", kind, action, "task/1", "--yes"])
+    monkeypatch.setattr(aigc.request, "urlopen", fake_urlopen)
+    result = runner.invoke(cli.app, ["--json", "aigc", kind, action, "task/1", "--yes"])
     assert result.exit_code == 0, result.output
     prefix = "image/v1/tasks" if kind == "image" else "audio/v1/speech/jobs"
     url = f"https://cp.compshare.cn/{prefix}/task%2F1"

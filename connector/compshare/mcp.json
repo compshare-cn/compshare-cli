@@ -7,7 +7,7 @@
         "--python",
         "3.11",
         "--from",
-        "compshare-cli[mcp]==0.5.10",
+        "compshare-cli[mcp]==0.5.11",
         "compshare-mcp"
       ],
       "env": {

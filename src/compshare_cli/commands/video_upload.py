@@ -7,7 +7,7 @@ from typing import Any, Optional
 
 import typer
 
-from compshare_cli.commands import minimax
+from compshare_cli.commands import aigc
 from compshare_cli.commands.common import runtime
 from compshare_cli.errors import UsageError
 from compshare_cli.i18n import tr
@@ -23,7 +23,7 @@ class AssetKind(str, Enum):
 
 
 _CONTENT_TYPES = {
-    **minimax._IMAGE_MIME,
+    **aigc._IMAGE_MIME,
     ".heic": "image/heic",
     ".heif": "image/heif",
     ".mp4": "video/mp4",
@@ -84,7 +84,7 @@ def upload(
             raise UsageError(tr("Video and audio assets require --duration or --duration-seconds."))
         extra["duration"] = duration
 
-    minimax._upload_asset(
+    aigc._upload_asset(
         runtime(ctx),
         "video",
         file,

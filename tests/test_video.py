@@ -6,7 +6,7 @@ import pytest
 from typer.testing import CliRunner
 
 from compshare_cli import cli
-from compshare_cli.commands import minimax
+from compshare_cli.commands import aigc
 from compshare_cli.errors import UsageError
 
 runner = CliRunner()
@@ -39,7 +39,7 @@ def api(monkeypatch):
         calls.append(req)
         return BytesIO(json.dumps(responses.pop(0)).encode())
 
-    monkeypatch.setattr(minimax.request, "urlopen", urlopen)
+    monkeypatch.setattr(aigc.request, "urlopen", urlopen)
     return calls, responses
 
 
@@ -49,22 +49,6 @@ def invoke(*args, code=0, sensitive=False):
     assert result.exit_code == code, (result.output, result.exception)
     response = json.loads(result.stdout)
     return response["error" if code else "data"]
-
-
-@pytest.mark.parametrize(
-    "args,path",
-    [
-        (["image", "config"], "/image/v1/config"),
-        (["audio", "pricing"], "/audio/v1/pricing"),
-        (["points"], "/minimax/v2/query/point_usage_summary"),
-        (["packages"], "/minimax/v2/query/point_packages"),
-    ],
-)
-def test_aigc_uses_existing_media_and_points_endpoints(api, args, path):
-    calls, responses = api
-    responses.append({"items": []})
-    assert invoke(*args) == {"items": []}
-    assert [(r.method, urlsplit(r.full_url).path) for r in calls] == [("GET", path)]
 
 
 def test_quote_and_create_use_same_input_and_refresh_catalog(api):

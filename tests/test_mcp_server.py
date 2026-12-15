@@ -41,9 +41,9 @@ from compshare_cli.mcp_server import (
         ["aigc", "video", "create", "prompt", "--dry-run"],
         ["aigc", "audio", "create", "text", "--voice-id", "voice-1", "--dry-run"],
         ["aigc", "image", "create", "prompt", "--dry-run"],
-        ["minimax", "image", "create", "prompt", "--dry-run"],
-        ["minimax", "audio", "create", "text", "--voice-id", "voice-1", "--dry-run"],
-        ["minimax", "skill", "update", "skill-1", "name", "content", "--dry-run"],
+        ["aigc", "audio", "voice-create", "asset-1", "--dry-run"],
+        ["aigc", "packages"],
+        ["aigc", "points"],
     ],
 )
 def test_classifies_read_and_preview_commands(args) -> None:
@@ -66,11 +66,8 @@ def test_classifies_read_and_preview_commands(args) -> None:
         ["aigc", "video", "upload", "reference.png", "--yes"],
         ["aigc", "video", "cancel", "task-1", "--yes"],
         ["aigc", "image", "create", "prompt", "--yes"],
+        ["aigc", "image", "upload", "reference.png", "--width", "10", "--height", "10"],
         ["aigc", "audio", "voice-delete", "voice-1", "--yes"],
-        ["minimax", "create", "prompt", "--yes"],
-        ["minimax", "image", "upload", "reference.png", "--width", "10", "--height", "10"],
-        ["minimax", "audio", "voice-delete", "voice-1", "--yes"],
-        ["minimax", "skill", "create", "name", "content", "--yes"],
     ],
 )
 def test_classifies_write_commands(args) -> None:
@@ -88,6 +85,10 @@ def test_classifies_write_commands(args) -> None:
         (["team", "billing", "export"], "managed outside"),
         (["feedback", "bug", "message"], "unsupported"),
         (["made-up", "command"], "unsupported"),
+        (["minimax", "list"], "unsupported CompShare command: minimax list"),
+        (["minimax", "image", "create", "prompt", "--dry-run"], "unsupported CompShare command"),
+        (["minimax", "audio", "voice-delete", "voice-1", "--yes"], "unsupported CompShare command"),
+        (["minimax", "skill", "list"], "unsupported CompShare command"),
     ],
 )
 def test_rejects_unsafe_or_unsupported_commands(args, message) -> None:
@@ -106,9 +107,8 @@ def test_bridge_accepts_video_prompts_at_the_api_limit() -> None:
     assert (
         classify_command(["aigc", "video", "create", "猫" * 15000, "--dry-run"]) is CommandKind.READ
     )
-    assert classify_command(["minimax", "create", "猫" * 15000, "--dry-run"]) is CommandKind.READ
     with pytest.raises(MCPBridgeError, match="15000 characters"):
-        classify_command(["minimax", "create", "猫" * 15001, "--dry-run"])
+        classify_command(["aigc", "video", "create", "猫" * 15001, "--dry-run"])
 
 
 def test_video_preview_cannot_submit_when_an_option_consumes_the_flag() -> None:
@@ -188,6 +188,8 @@ def test_runner_forces_json_and_isolates_credentials(monkeypatch, tmp_path) -> N
             "PATH": str(tmp_path),
             "COMPSHARE_PUBLIC_KEY": "public-test",
             "COMPSHARE_PRIVATE_KEY": "private-test",
+            "COMPSHARE_MINIMAX_API_KEY": "sk-ml-test",
+            "COMPSHARE_MINIMAX_CALLBACK_TOKEN": "retired-secret",
             "UNRELATED_SECRET": "must-not-pass",
         },
     )
@@ -212,6 +214,8 @@ def test_runner_forces_json_and_isolates_credentials(monkeypatch, tmp_path) -> N
     ]
     assert captured["env"]["COMPSHARE_PUBLIC_KEY"] == "public-test"
     assert captured["env"]["COMPSHARE_PRIVATE_KEY"] == "private-test"
+    assert captured["env"]["COMPSHARE_MINIMAX_API_KEY"] == "sk-ml-test"
+    assert "COMPSHARE_MINIMAX_CALLBACK_TOKEN" not in captured["env"]
     assert "UNRELATED_SECRET" not in captured["env"]
     assert "compshare-mcp-" in captured["env"]["COMPSHARE_CONFIG_FILE"]
 
@@ -246,6 +250,18 @@ def test_help_uses_live_structured_cli_contract() -> None:
 
     assert result["ok"] is True
     assert result["result"]["data"]["command_path"] == "compshare instance create"
+
+
+@pytest.mark.parametrize("path", [["minimax"], ["minimax", "audio", "create"]])
+def test_help_rejects_retired_minimax_paths(path) -> None:
+    runner = CompShareRunner(environ={})
+    try:
+        result = runner.help(path)
+    finally:
+        runner.close()
+
+    assert result["ok"] is False
+    assert result["result"]["error"]["code"] == "invalid_usage"
 
 
 def test_mcp_server_exposes_controlled_tools() -> None:

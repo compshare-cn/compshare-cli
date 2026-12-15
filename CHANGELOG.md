@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.5.11
+
+- **CLI 和 MCP 已移除 `compshare minimax` 命令组**。请改用 `compshare aigc` 下的 `video`、`audio`、`image`、`points` 和 `packages`。原有的 `COMPSHARE_MINIMAX_API_KEY` 配置继续生效。
+- 使用 `aigc video models` 查询规格，创建视频时指定模型、宽高和时长。参考素材先通过 `aigc video upload` 登记，再传入返回的 `object_key`。
+- 仍可使用 `aigc video skills` 查询 Skill。旧版视频回调和自定义 Skill 增删改命令已移除。
+
 ## 0.5.10
 
 - 新增 `aigc video`，支持通用视频 API 的模型目录、Skill、询价、素材上传、任务管理与成片查询。

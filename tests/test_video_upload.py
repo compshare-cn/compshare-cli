@@ -7,7 +7,7 @@ import pytest
 from typer.testing import CliRunner
 
 from compshare_cli import cli
-from compshare_cli.commands import minimax
+from compshare_cli.commands import aigc
 
 runner = CliRunner()
 UPLOAD_URL = "https://uploads.example.test/path?signature=private-upload-signature"
@@ -74,7 +74,7 @@ def test_video_upload_signs_uploads_and_registers(
         calls.append((req.method, req.full_url, dict(req.header_items()), req.data))
         return BytesIO(json.dumps(next(responses)).encode())
 
-    monkeypatch.setattr(minimax.request, "urlopen", fake_urlopen)
+    monkeypatch.setattr(aigc.request, "urlopen", fake_urlopen)
     result = runner.invoke(
         cli.app,
         [
@@ -133,7 +133,7 @@ def test_video_upload_rejects_invalid_metadata_or_missing_confirmation(
     calls = []
     file = tmp_path / filename
     file.write_bytes(b"sample bytes")
-    monkeypatch.setattr(minimax.request, "urlopen", lambda *args, **kwargs: calls.append(args))
+    monkeypatch.setattr(aigc.request, "urlopen", lambda *args, **kwargs: calls.append(args))
 
     result = runner.invoke(cli.app, ["--json", "aigc", "video", "upload", str(file), *options])
 
@@ -154,7 +154,7 @@ def test_video_upload_hides_signed_url_on_transport_error(monkeypatch, tmp_path,
         signed = {"object_key": OBJECT_KEY, "upload_url": UPLOAD_URL}
         return BytesIO(json.dumps(signed).encode())
 
-    monkeypatch.setattr(minimax.request, "urlopen", fake_urlopen)
+    monkeypatch.setattr(aigc.request, "urlopen", fake_urlopen)
     result = runner.invoke(
         cli.app, ["--json", "aigc", "video", "upload", str(file), "--duration", "1", "--yes"]
     )

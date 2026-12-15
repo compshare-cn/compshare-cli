@@ -5,7 +5,7 @@ from typing import Any, List, Optional
 
 import typer
 
-from compshare_cli.commands import minimax, video_upload
+from compshare_cli.commands import aigc, video_upload
 from compshare_cli.commands.common import confirm_details, runtime
 from compshare_cli.commands.video_catalog import validate_catalog
 from compshare_cli.errors import UsageError
@@ -23,11 +23,11 @@ _TASK_ID = typer.Argument(..., help="Video task ID.")
 
 
 def _catalog(state: Runtime) -> dict:
-    response = minimax._request(state, "GET", _MODELS)
+    response = aigc._request(state, "GET", _MODELS)
     if not isinstance(response.get("models"), list) or not all(
         isinstance(item, dict) and item.get("Id") for item in response["models"]
     ):
-        minimax._fail(state, "invalid_response", tr("AIGC API returned an invalid response."))
+        aigc._fail(state, "invalid_response", tr("AIGC API returned an invalid response."))
     return response
 
 
@@ -69,7 +69,7 @@ def skills(
     query: dict[str, Any] = {"offset": offset, "limit": limit}
     if keyword:
         query["keyword"] = keyword
-    response = minimax._request(state, "GET", "/video/v1/skills", query=query)
+    response = aigc._request(state, "GET", "/video/v1/skills", query=query)
     Renderer(state.json_output, state.show_sensitive).data(
         response,
         rows=response.get("items", []),
@@ -211,7 +211,7 @@ def quote(
     state = runtime(ctx)
     payload = _payload(ctx.params, quote=True)
     validate_catalog(_catalog(state)["models"], payload, quote=True)
-    response = minimax._request(state, "POST", "/video/v1/quotes", body=payload)
+    response = aigc._request(state, "POST", "/video/v1/quotes", body=payload)
     Renderer(state.json_output, state.show_sensitive).data(response)
 
 
@@ -245,7 +245,7 @@ def create(
 ) -> None:
     state = runtime(ctx)
     payload = _payload(ctx.params, quote=False)
-    key = minimax._new_key(idempotency_key)
+    key = aigc._new_key(idempotency_key)
     renderer = Renderer(state.json_output, state.show_sensitive)
     if dry_run:
         renderer.data({"dry_run": True, "idempotency_key": key, "request": payload})
@@ -260,14 +260,14 @@ def create(
     ]
     confirm_details(state, "Create plan", fields, "Confirm this operation?", yes)
     validate_catalog(_catalog(state)["models"], payload, quote=False)
-    response = minimax._request(state, "POST", _TASKS, body=payload, idempotency_key=key)
+    response = aigc._request(state, "POST", _TASKS, body=payload, idempotency_key=key)
     ids = response.get("task_ids")
     if (
         not isinstance(ids, list)
         or not ids
         or not all(isinstance(i, str) and i.strip() for i in ids)
     ):
-        minimax._fail(
+        aigc._fail(
             state,
             "invalid_response",
             tr("AIGC API returned an invalid response."),
@@ -291,7 +291,7 @@ def list_tasks(
     query: dict[str, Any] = {"offset": offset, "limit": limit}
     if model:
         query["model"] = model
-    response = minimax._request(state, "GET", _TASKS, query=query)
+    response = aigc._request(state, "GET", _TASKS, query=query)
     Renderer(state.json_output, state.show_sensitive).data(
         response,
         rows=response.get("items", []),
@@ -306,16 +306,16 @@ def show(
     model: Optional[str] = typer.Option(None, help="Filter by model."),
 ) -> None:
     state = runtime(ctx)
-    path = minimax._media_task_path(_TASKS, task_id)
-    response = minimax._request(state, "GET", path, query={"model": model} if model else None)
+    path = aigc._media_task_path(_TASKS, task_id)
+    response = aigc._request(state, "GET", path, query={"model": model} if model else None)
     Renderer(state.json_output, state.show_sensitive).data(response)
 
 
 @app.command("output", help="Get playback and download links. Use --show-sensitive to reveal them.")
 def output(ctx: typer.Context, task_id: str = _TASK_ID) -> None:
     state = runtime(ctx)
-    path = minimax._media_task_path(_TASKS, task_id)
-    response = minimax._request(state, "GET", f"{path}/output")
+    path = aigc._media_task_path(_TASKS, task_id)
+    response = aigc._request(state, "GET", f"{path}/output")
     Renderer(state.json_output, state.show_sensitive).data(response)
 
 
@@ -326,7 +326,7 @@ def cancel(
     yes: bool = typer.Option(False, "--yes", "-y", help="Skip confirmation."),
 ) -> None:
     state = runtime(ctx)
-    path = minimax._media_task_path(_TASKS, task_id)
+    path = aigc._media_task_path(_TASKS, task_id)
     confirm_details(
         state,
         "Operation plan",
@@ -334,5 +334,5 @@ def cancel(
         "Confirm this operation?",
         yes,
     )
-    response = minimax._request(state, "POST", f"{path}/cancel")
+    response = aigc._request(state, "POST", f"{path}/cancel")
     Renderer(state.json_output, state.show_sensitive).data(response)

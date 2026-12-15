@@ -62,18 +62,15 @@ _READ_COMMANDS = {
     ("aigc", "video", "list"),
     ("aigc", "video", "show"),
     ("aigc", "video", "output"),
-    ("minimax", "show"),
-    ("minimax", "list"),
-    ("minimax", "packages"),
-    ("minimax", "points"),
-    ("minimax", "image", "config"),
-    ("minimax", "image", "show"),
-    ("minimax", "image", "list"),
-    ("minimax", "audio", "pricing"),
-    ("minimax", "audio", "voices"),
-    ("minimax", "audio", "show"),
-    ("minimax", "audio", "list"),
-    ("minimax", "skill", "list"),
+    ("aigc", "packages"),
+    ("aigc", "points"),
+    ("aigc", "image", "config"),
+    ("aigc", "image", "show"),
+    ("aigc", "image", "list"),
+    ("aigc", "audio", "pricing"),
+    ("aigc", "audio", "voices"),
+    ("aigc", "audio", "show"),
+    ("aigc", "audio", "list"),
     ("team", "list"),
     ("team", "joined"),
     ("team", "show"),
@@ -134,21 +131,16 @@ _WRITE_COMMANDS = {
     ("aigc", "video", "create"),
     ("aigc", "video", "cancel"),
     ("aigc", "video", "upload"),
-    ("minimax", "create"),
-    ("minimax", "cancel"),
-    ("minimax", "image", "create"),
-    ("minimax", "image", "cancel"),
-    ("minimax", "image", "delete"),
-    ("minimax", "image", "upload"),
-    ("minimax", "audio", "create"),
-    ("minimax", "audio", "cancel"),
-    ("minimax", "audio", "delete"),
-    ("minimax", "audio", "upload"),
-    ("minimax", "audio", "voice-create"),
-    ("minimax", "audio", "voice-delete"),
-    ("minimax", "skill", "create"),
-    ("minimax", "skill", "update"),
-    ("minimax", "skill", "delete"),
+    ("aigc", "image", "create"),
+    ("aigc", "image", "cancel"),
+    ("aigc", "image", "delete"),
+    ("aigc", "image", "upload"),
+    ("aigc", "audio", "create"),
+    ("aigc", "audio", "cancel"),
+    ("aigc", "audio", "delete"),
+    ("aigc", "audio", "upload"),
+    ("aigc", "audio", "voice-create"),
+    ("aigc", "audio", "voice-delete"),
     ("team", "create"),
     ("team", "update"),
     ("team", "delete"),
@@ -184,22 +176,10 @@ _DRY_RUN_COMMANDS = {
     ("bandwidth", "resize"),
     ("bandwidth", "delete"),
     ("aigc", "video", "create"),
-    ("minimax", "create"),
-    ("minimax", "image", "create"),
-    ("minimax", "audio", "create"),
-    ("minimax", "audio", "voice-create"),
-    ("minimax", "skill", "create"),
-    ("minimax", "skill", "update"),
+    ("aigc", "image", "create"),
+    ("aigc", "audio", "create"),
+    ("aigc", "audio", "voice-create"),
 }
-# The two entry points share the same image, audio and balance commands.
-for commands in (_READ_COMMANDS, _WRITE_COMMANDS, _DRY_RUN_COMMANDS):
-    commands.update(
-        {
-            ("aigc", *path[1:])
-            for path in commands
-            if path[0] == "minimax" and path[1] in {"image", "audio", "points", "packages"}
-        }
-    )
 _PRINT_ONLY_COMMANDS = {("instance", "ssh"), ("instance", "cp")}
 _FORBIDDEN_FLAGS = {
     "--help",
@@ -214,7 +194,6 @@ _FORBIDDEN_FLAGS = {
 }
 _COMPSHARE_ENVIRONMENT = {
     "COMPSHARE_MINIMAX_API_KEY",
-    "COMPSHARE_MINIMAX_CALLBACK_TOKEN",
     "COMPSHARE_PRIVATE_KEY",
     "COMPSHARE_PUBLIC_KEY",
 }

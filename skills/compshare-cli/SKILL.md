@@ -338,10 +338,13 @@ Inspect balances with `compshare --json aigc points` or `compshare --json aigc p
 
 ### General video generation
 
-Choose an available model and its supported mode, width, height, duration, and batch size from
-`aigc video models`. `quote` and live `create` check the current catalog. `create --dry-run`
-previews the local request without API calls. Review the quoted `data.quote.PointCost` before
-creating. Use a unique `--idempotency-key` for each new submission and reuse it for retries.
+Find an available model with `aigc video models`. Add `--model MODEL` to inspect its supported
+mode, width, height, duration, and batch size. When migrating a script, select `--width` and
+`--height` from that catalog for the desired resolution and aspect ratio.
+
+`quote` and live `create` check the current catalog. `create --dry-run` previews the local request
+without API calls. Review `data.quote.PointCost` before creating. Use a unique `--idempotency-key`
+for each new submission and reuse it for retries.
 
 ```bash
 compshare --json aigc video models
@@ -362,7 +365,7 @@ signed URL. Use `aigc video cancel TASK_ID --yes` for an authorized cancellation
 Upload local references with `compshare --json aigc video upload FILE --yes`. Include `--width`
 and `--height` for images and videos. For audio and videos, pass `--duration` in whole seconds
 or `--duration-seconds` for fractional seconds. The CLI infers `--kind` from the file extension
-and accepts `--folder-id` to select the destination. Pass the returned `object_key` to `--first-frame`,
+and accepts `--folder-id` to select the destination. Pass the returned `data.object_key` to `--first-frame`,
 `--last-frame`, or the repeatable `--reference-image`, `--reference-video`, and `--reference-audio`.
 The CLI infers the mode from the supplied media. Pass the catalog's `--mode` explicitly when
 estimating a supported frame or reference quote before uploading its media.
@@ -371,14 +374,6 @@ Use `aigc video skills` for Skill IDs and pass both `--optimize-prompt` and `--s
 using a Skill. MiniMax H3 (`minimax-h3`) uses 768p dimensions with `--super-resolution` for
 1080p, 2K, or 4K. MiniMax H3 Lite (`minimax-h3-lite`) has its own catalog modes, durations, and
 direct output dimensions. [General Video API](https://compshare.cn/docs/minimax-h3/api/video-generation-api)
-
-### MiniMax V2 compatibility
-
-Existing `minimax create/list/show/cancel` workflows continue to use the V2 API. `minimax create`
-accepts URL or Data URL references and prompts up to 15,000 Unicode code points. For native 1080P
-use `--resolution 1080P --duration 5`, or choose another duration from 4 to 15 seconds. Use
-`minimax skill` to manage V2 Skills. `--model minimax-h3-lite` remains a V2 compatibility alias.
-[MiniMax H3 Video API](https://compshare.cn/docs/minimax-h3/api/minimax-h3-video-api)
 
 ### Image and speech tasks
 

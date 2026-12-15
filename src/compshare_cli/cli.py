@@ -10,7 +10,7 @@ from typer.completion import completion_init, install_callback
 from typer.main import get_command
 
 from compshare_cli import __version__
-from compshare_cli.commands import bandwidth, image, instance, minimax, storage, team, video
+from compshare_cli.commands import aigc, bandwidth, image, instance, storage, team, video
 from compshare_cli.commands import doctor as doctor_command
 from compshare_cli.commands.common import confirm
 from compshare_cli.config import DEFAULT_PROFILE, ConfigStore, Profile
@@ -54,14 +54,8 @@ app.add_typer(instance.app, name="instance")
 app.add_typer(image.app, name="image")
 app.add_typer(storage.app, name="storage")
 app.add_typer(bandwidth.app, name="bandwidth")
-aigc_app = typer.Typer(help="Generate video, audio, and images.", no_args_is_help=True)
-aigc_app.add_typer(video.app, name="video")
-aigc_app.add_typer(minimax.audio_app, name="audio")
-aigc_app.add_typer(minimax.image_app, name="image")
-aigc_app.command("points", help="Show the AIGC point balance.")(minimax.points)
-aigc_app.command("packages", help="List AIGC point packages.")(minimax.packages)
-app.add_typer(aigc_app, name="aigc")
-app.add_typer(minimax.app, name="minimax", hidden=True)
+aigc.app.add_typer(video.app, name="video")
+app.add_typer(aigc.app, name="aigc")
 app.add_typer(team.app, name="team")
 config_app = typer.Typer(
     help="Manage credential profiles.",
@@ -416,7 +410,9 @@ def _json_help_payload(command: click.Command, argv: List[str]) -> Dict[str, Any
             "--show-sensitive",
         }:
             continue
-        if isinstance(current, _GROUP_TYPES) and token in current.commands:
+        if isinstance(current, _GROUP_TYPES):
+            if token not in current.commands:
+                raise UsageError(tr("Unknown command '{name}'.", name=token))
             current = current.commands[token]
             path.append(token)
 

@@ -181,6 +181,44 @@ def test_configured_quote_accepts_missing_refs(api):
 
 
 @pytest.mark.parametrize(
+    ("options", "mode", "wire_mode"),
+    [
+        ([], "T2V", "text_to_video"),
+        (["--first-frame", "first", "--last-frame", "last"], "FLF2V", "image_to_video"),
+        (["--reference-audio", "sound"], "Ref2V", "reference_to_video"),
+    ],
+)
+def test_retired_h3_id_checks_std_catalog_and_preserves_legacy_request(
+    api, options, mode, wire_mode
+):
+    calls, responses = api
+    catalog = {
+        "models": [
+            {
+                "Id": "minimax-h3-std",
+                "Status": "available",
+                "Modes": [{"Mode": mode}],
+                "Sizes": [
+                    {"Width": 1344, "Height": 768, "Resolution": "768p"},
+                    {"Width": 2520, "Height": 1440, "Resolution": "2k"},
+                ],
+            }
+        ]
+    }
+    responses.extend(
+        [catalog, catalog, {"quote": {"PointCost": 100}}, catalog, {"task_ids": ["x"]}]
+    )
+    assert invoke("video", "models", "--model", "minimax-h3") == catalog
+    args = ["纸船", *H3, "--super-resolution", "2K", *options]
+    assert invoke("video", "quote", *args)["quote"]["PointCost"] == 100
+    assert invoke("video", "create", *args, "--yes")["task_ids"] == ["x"]
+    sent = json.loads(calls[-1].data)
+    assert sent == json.loads(calls[2].data)
+    assert sent["model"] == "minimax-h3" and sent["input"]["Mode"] == wire_mode
+    assert sent["input"]["Options"]["SuperResolutionTarget"] == "2k"
+
+
+@pytest.mark.parametrize(
     "args",
     [
         ["create", *MAGI, "--yes"],

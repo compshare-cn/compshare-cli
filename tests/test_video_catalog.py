@@ -89,6 +89,21 @@ def test_h3_upscaling_uses_generation_dimensions(catalog):
     validate_catalog([catalog], payload, quote=False)
 
 
+def test_retired_h3_alias_cannot_bypass_std_constraints_or_explicit_unavailability(catalog):
+    catalog["Id"] = "minimax-h3-std"
+    catalog["Sizes"][0]["Resolution"] = "480p"
+    payload = request(catalog, Mode="text_to_video", Options={"UseSuperResolution": True})
+    payload["model"] = "minimax-h3"
+    with pytest.raises(UsageError, match="768p"):
+        validate_catalog([catalog], payload, quote=True)
+    payload["input"].update(Options={}, BatchSize=3)
+    with pytest.raises(UsageError, match="batch size"):
+        validate_catalog([catalog], payload, quote=False)
+    payload["input"]["BatchSize"] = 1
+    with pytest.raises(UsageError, match="unavailable"):
+        validate_catalog([catalog, {"Id": "minimax-h3", "Status": "offline"}], payload, quote=True)
+
+
 @pytest.mark.parametrize(
     ("params", "error"),
     [

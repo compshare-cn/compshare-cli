@@ -8,6 +8,14 @@ from compshare_cli.errors import UsageError
 from compshare_cli.i18n import tr
 
 
+def catalog_model(models: list, model_id: str) -> Optional[dict]:
+    """Resolve the legacy H3 ID only when its own catalog entry has been retired."""
+    by_id = {item["Id"]: item for item in models if isinstance(item, dict) and item.get("Id")}
+    if model_id == "minimax-h3" and model_id not in by_id:
+        return by_id.get("minimax-h3-std")
+    return by_id.get(model_id)
+
+
 def _seconds(value: object) -> Optional[Decimal]:
     if type(value) not in (int, float):
         return None
@@ -141,8 +149,8 @@ def _validate_size(model: dict, mode: dict, video_input: dict) -> None:
                         target=resolution,
                     )
                 )
-            if video_input.get("Options", {}).get("UseSuperResolution") and resolution != "768p":
-                raise UsageError(tr("--super-resolution requires 768p dimensions."))
+        if video_input.get("Options", {}).get("UseSuperResolution") and resolution != "768p":
+            raise UsageError(tr("--super-resolution requires 768p dimensions."))
         return
     raise UsageError(
         tr(
@@ -156,9 +164,7 @@ def _validate_size(model: dict, mode: dict, video_input: dict) -> None:
 def validate_catalog(models: list, payload: dict, *, quote: bool) -> None:
     """Validate a structurally valid video request against the active model catalog."""
     model_id = payload["model"]
-    model = next(
-        (item for item in models if isinstance(item, dict) and item.get("Id") == model_id), None
-    )
+    model = catalog_model(models, model_id)
     if model is None or model.get("Status") != "available":
         raise UsageError(
             tr(
@@ -169,6 +175,15 @@ def validate_catalog(models: list, payload: dict, *, quote: bool) -> None:
 
     video_input = payload["input"]
     mode_id = video_input["Mode"]
+    if model["Id"] != model_id:
+        # Check legacy arguments against Std, preserving the wire format for the API.
+        mode_id = {
+            "text_to_video": "T2V",
+            "image_to_video": "FLF2V",
+            "reference_to_video": "Ref2V",
+        }.get(mode_id, mode_id)
+        if not quote and not video_input.get("Prompt"):
+            raise UsageError(tr("Prompt cannot be empty."))
     modes = model.get("Modes")
     mode = (
         next(

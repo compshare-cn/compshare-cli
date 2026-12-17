@@ -371,8 +371,9 @@ The CLI infers the mode from the supplied media. Pass the catalog's `--mode` exp
 estimating a supported frame or reference quote before uploading its media.
 
 Use `aigc video skills` for Skill IDs and pass both `--optimize-prompt` and `--skill-id` when
-using a Skill. MiniMax H3 (`minimax-h3`) uses 768p dimensions with `--super-resolution` for
-1080p, 2K, or 4K. MiniMax H3 Lite (`minimax-h3-lite`) has its own catalog modes, durations, and
+using a Skill. For MiniMax H3 (`minimax-h3-std`), pass the catalog's target dimensions directly
+(e.g. 2520 × 1440 for 16:9 2K). Only legacy `minimax-h3` scripts use 768p dimensions with
+`--super-resolution`. MiniMax H3 Lite (`minimax-h3-lite`) has its own catalog modes, durations, and
 direct output dimensions. [General Video API](https://compshare.cn/docs/minimax-h3/api/video-generation-api)
 
 ### Image and speech tasks

@@ -7,7 +7,7 @@ import typer
 
 from compshare_cli.commands import aigc, video_upload
 from compshare_cli.commands.common import confirm_details, runtime
-from compshare_cli.commands.video_catalog import validate_catalog
+from compshare_cli.commands.video_catalog import catalog_model, validate_catalog
 from compshare_cli.errors import UsageError
 from compshare_cli.i18n import tr
 from compshare_cli.output import Renderer
@@ -40,7 +40,8 @@ def models(
     response = _catalog(state)
     renderer = Renderer(state.json_output, state.show_sensitive)
     if model:
-        response["models"] = [item for item in response["models"] if item.get("Id") == model]
+        selected = catalog_model(response["models"], model)
+        response["models"] = [selected] if selected else []
     if model or state.json_output:
         renderer.data(response)
         return

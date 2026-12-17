@@ -105,7 +105,9 @@ compshare --json aigc video create '纸船漂过池塘' --model magi-2 \
 
 确认后将 `--dry-run` 换成 `--yes`，保存返回的任务 ID。用 `aigc video show TASK_ID` 查询进度，成功后用 `compshare --json --show-sensitive aigc video output TASK_ID` 获取成片链接。
 
-迁移视频脚本时，按模型目录设置 `--model`、`--width`、`--height` 和 `--duration`。用 `compshare --json aigc video upload FILE --width W --height H --yes` 登记图片素材，将返回的 `data.object_key` 传给 `--first-frame`、`--last-frame` 或 `--reference-image`。参考视频和音频也先登记，再将 `object_key` 传给对应的参考素材选项。生成 H3 高分辨率视频时，选择与目标画幅匹配的 768p 尺寸，并通过 `--super-resolution` 指定 `1080p`、`2k` 或 `4k`。[通用视频生成 API](https://compshare.cn/docs/minimax-h3/api/video-generation-api)
+迁移视频脚本时，按模型目录设置 `--model`、`--width`、`--height` 和 `--duration`。用 `compshare --json aigc video upload FILE --width W --height H --yes` 登记图片素材，将返回的 `data.object_key` 传给 `--first-frame`、`--last-frame` 或 `--reference-image`。参考视频和音频也先登记，再将 `object_key` 传给对应的参考素材选项。
+
+MiniMax H3 使用 `--model minimax-h3-std`，直接指定目录中的目标宽高。例如横屏 1080p 使用 `1920 × 1088`，2K 使用 `2520 × 1440`，后端自动选择原生生成或超分。旧脚本仍可用 `minimax-h3` 和 768p 宽高加 `--super-resolution 2k`。[通用视频生成 API](https://compshare.cn/docs/minimax-h3/api/video-generation-api)
 
 用 `aigc image create --model MiniMax-H3-Image` 选择 H3 图片模型，用 `aigc audio create --model indextts2` 切换语音模型。积分余额和套餐分别用 `aigc points` 和 `aigc packages` 查询。[H3 图片 API](https://compshare.cn/docs/minimax-h3/api/minimax-h3-image-api) · [IndexTTS2 API](https://compshare.cn/docs/minimax-h3/api/indextts2-api)
 

@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "compshare-cli",
-  "version": "0.5.11",
+  "version": "0.5.12",
   "description": "Manage CompShare GPU cloud resources and generate video, images, and speech with the compshare CLI.",
   "author": {
     "name": "CompShare"
@@ -25,7 +25,7 @@
         ]
       },
       "publication": {
-        "release_notes": "Removes the legacy minimax command group. Use aigc video, aigc audio, and aigc image for media generation. Video references use the object key returned by aigc video upload. Existing model API keys continue to work."
+        "release_notes": "Adds authenticated per-task callbacks for aigc video create, scheduled start times, and direct target dimensions for MiniMax H3 Std. Legacy minimax-h3 scripts keep working with 768p sizes and upscaling."
       }
     }
   }

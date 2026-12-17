@@ -3,7 +3,7 @@ name: compshare
 description: Manage CompShare GPU cloud resources and media generation tasks through the controlled CompShare MCP bridge.
 description_zh: 通过受控 CompShare MCP 桥接查询和管理优云智算 GPU 云资源及视频、图片和语音生成任务。
 description_en: Manage CompShare GPU cloud resources and media generation tasks through the controlled CompShare MCP bridge.
-version: "0.5.11"
+version: "0.5.12"
 author: "CompShare"
 ---
 
@@ -183,6 +183,11 @@ JSON 创建至少提供 GPU、每实例 GPU 数、CPU、内存、镜像、Region
 先用只读工具运行 `aigc video quote` 获取积分报价，`aigc video create --dry-run` 仅展示本地请求。
 将报价 `result.data.quote.PointCost` 和请求展示给用户确认后，用 `compshare_write` 调用 `aigc video create --yes`。
 使用 `--idempotency-key` 指定提交标识，重试同一次提交时沿用原键。
+MiniMax H3 使用 `--model minimax-h3-std` 并直接传目录中的目标宽高，例如横屏 2K 用 `2520 × 1440`。
+旧脚本的 `minimax-h3` 加 768p 宽高和 `--super-resolution` 仍可提交。
+模型支持预约时，在 `quote` 和 `create` 中传 `--scheduled-at`，值为未来 7 天内的 Unix 秒时间戳。
+需要逐任务回调时，在 `create` 中传公网 HTTP(S) `--callback-url`，并提醒用户在凭证外的环境变量
+`COMPSHARE_VIDEO_CALLBACK_TOKEN` 中设置可选令牌。批量任务逐条推送进度和成片链接。
 
 `aigc video list/show/output` 走只读工具。用 `result.data.task_ids` 中的 ID 查询状态，成功后用
 `output` 查询成片。连接器会继续脱敏签名 URL。`aigc video cancel TASK_ID --yes` 和

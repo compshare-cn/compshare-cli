@@ -51,6 +51,21 @@ def invoke(*args, code=0, sensitive=False):
     return response["error" if code else "data"]
 
 
+def test_video_create_callback_is_task_metadata_and_redacted(api, monkeypatch):
+    calls, responses = api
+    monkeypatch.setenv("COMPSHARE_VIDEO_CALLBACK_TOKEN", "test-secret")
+    args = ("video", "create", "test", *MAGI, "--callback-url", "https://example.org/hook")
+    preview = invoke(*args, "--dry-run")["request"]["input"]
+    assert preview["CallbackURL"] == preview["CallbackToken"] == "***"
+    assert not calls
+    responses.extend([CATALOG, {"task_ids": ["video-a"]}])
+    invoke(*args, "--yes")
+    sent = json.loads(calls[-1].data)["input"]
+    assert sent["CallbackURL"] == "https://example.org/hook"
+    assert sent["CallbackToken"] == "test-secret"
+    assert "CallbackToken" not in sent["Options"]
+
+
 def test_quote_and_create_use_same_input_and_refresh_catalog(api):
     calls, responses = api
     quote = {"model": "magi-2", "quote": {"PointCost": 32, "Items": [{"Quantity": 8}]}}

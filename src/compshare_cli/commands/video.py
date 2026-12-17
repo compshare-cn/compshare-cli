@@ -235,6 +235,12 @@ def create(
     mute_audio: bool = _MUTE,
     watermark: bool = _WATERMARK,
     super_resolution: Optional[str] = _SUPER_RESOLUTION,
+    callback_url: Optional[str] = typer.Option(
+        None, envvar="COMPSHARE_VIDEO_CALLBACK_URL", help="Public HTTP(S) URL for task callbacks."
+    ),
+    callback_token: Optional[str] = typer.Option(
+        None, envvar="COMPSHARE_VIDEO_CALLBACK_TOKEN", help="Token sent in X-Callback-Token."
+    ),
     idempotency_key: Optional[str] = typer.Option(
         None, help="Idempotency key; generated automatically when omitted."
     ),
@@ -245,6 +251,15 @@ def create(
 ) -> None:
     state = runtime(ctx)
     payload = _payload(ctx.params, quote=False)
+    if callback_url is not None:
+        endpoint = callback_url.strip()
+        if not endpoint.lower().startswith(("https://", "http://")):
+            raise UsageError(tr("--callback-url requires a public HTTP(S) URL."))
+        payload["input"]["CallbackURL"] = endpoint
+    if callback_token:
+        if not callback_url:
+            raise UsageError(tr("--callback-token requires --callback-url."))
+        payload["input"]["CallbackToken"] = callback_token.strip()
     key = aigc._new_key(idempotency_key)
     renderer = Renderer(state.json_output, state.show_sensitive)
     if dry_run:

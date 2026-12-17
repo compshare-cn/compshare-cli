@@ -92,6 +92,8 @@ compshare team       团队、邀请、成员额度、账单和审计
 
 先用 `aigc video models` 查看可用模型，加上 `--model magi-2` 可查看该模型的尺寸、时长和素材要求。用同一组参数查询报价并创建任务，将 `VIDEO_REQUEST_ID` 替换为本次提交的唯一值。
 
+创建时可加 `--callback-url https://example.com/video-hook`，用 `COMPSHARE_VIDEO_CALLBACK_TOKEN` 设置可选令牌。每条任务独立 POST，接收端核对 `X-Callback-Token`，按 `task.JobId`、`task.Status` 和 `task.Phase` 去重并返回 2xx。成功时可从 `output.DownloadURL` 获取成片。
+
 ```bash
 compshare aigc video models
 compshare aigc video models --model magi-2

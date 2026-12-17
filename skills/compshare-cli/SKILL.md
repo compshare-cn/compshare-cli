@@ -362,6 +362,11 @@ Save the returned `data.task_ids` and poll each with `show` until it reaches a t
 Use `output` after success and add the global `--show-sensitive` only when the user needs the
 signed URL. Use `aigc video cancel TASK_ID --yes` for an authorized cancellation.
 
+For models with `Features.ScheduledStart`, use `--scheduled-at` on `quote` and `create` with
+a Unix timestamp in seconds up to seven days ahead. For per-task callbacks, pass a public
+HTTP(S) `--callback-url` on `create` and set `COMPSHARE_VIDEO_CALLBACK_TOKEN` to authenticate
+the `X-Callback-Token` header. Each batch item sends separate notifications.
+
 Upload local references with `compshare --json aigc video upload FILE --yes`. Include `--width`
 and `--height` for images and videos. For audio and videos, pass `--duration` in whole seconds
 or `--duration-seconds` for fractional seconds. The CLI infers `--kind` from the file extension

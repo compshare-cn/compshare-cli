@@ -149,7 +149,11 @@ def _validate_size(model: dict, mode: dict, video_input: dict) -> None:
                     target=resolution,
                 )
             )
-        if video_input.get("Options", {}).get("UseSuperResolution") and resolution != "768p":
+        if (
+            resolution
+            and resolution != "768p"
+            and video_input.get("Options", {}).get("UseSuperResolution")
+        ):
             raise UsageError(tr("--super-resolution requires 768p dimensions."))
         return
     raise UsageError(

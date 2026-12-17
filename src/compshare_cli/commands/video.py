@@ -1,7 +1,10 @@
 from __future__ import annotations
 
 import math
+from ipaddress import ip_address
+from time import time
 from typing import Any, List, Optional
+from urllib.parse import urlsplit
 
 import typer
 
@@ -94,7 +97,7 @@ def _media(params: dict) -> list[dict[str, str]]:
             if key is None:
                 continue
             key = key.strip()
-            if not key or "://" in key or key.lower().startswith("data:"):
+            if not key or "://" in key or key.lower().startswith(("data:", "//")):
                 raise UsageError(tr("Use an object_key from 'aigc video upload' for video media."))
             items.append({"Role": role, "Kind": kind, "ObjectKey": key})
     return items
@@ -145,7 +148,7 @@ def _payload(params: dict, *, quote: bool) -> dict:
             raise UsageError(tr("A nonempty --skill-id requires --optimize-prompt."))
         options["SkillId"] = params["skill_id"].strip()
     if params["super_resolution"] is not None:
-        target = params["super_resolution"].lower()
+        target = params["super_resolution"].strip().lower()
         if not h3 or target not in {"1080p", "2k", "4k"}:
             raise UsageError(tr("--super-resolution requires minimax-h3 and 1080p, 2k, or 4k."))
         options.update(UseSuperResolution=True, SuperResolutionTarget=target)
@@ -161,11 +164,43 @@ def _payload(params: dict, *, quote: bool) -> dict:
     }
     if media:
         video_input["Media"] = media
+    scheduled_at = params["scheduled_at"]
+    if scheduled_at is not None:
+        now = int(time())
+        if not now < scheduled_at <= now + 7 * 86400:
+            raise UsageError(tr("--scheduled-at must be in the future and within 7 days."))
+        video_input["ScheduledAt"] = scheduled_at
     if params["mute_audio"]:
         video_input["MuteAudio"] = True
     if params["watermark"]:
         video_input["AIGCWatermark"] = True
     return {"model": model, "input": video_input}
+
+
+def _valid_callback_url(endpoint: str) -> bool:
+    # Do not resolve hostnames during a local preview. The gateway checks at dial time.
+    if len(endpoint.encode()) > 1024 or any(ord(c) < 32 or c == "\x7f" for c in endpoint):
+        return False
+    try:
+        parsed = urlsplit(endpoint)
+        host = (parsed.hostname or "").rstrip(".")
+        if (
+            parsed.scheme not in {"http", "https"}
+            or parsed.username is not None
+            or parsed.fragment
+            or parsed.port == 0
+            or not host
+            or host == "localhost"
+            or any(c.isspace() for c in host)
+        ):
+            return False
+    except ValueError:
+        return False
+    try:
+        address = ip_address(host)
+    except ValueError:
+        return True
+    return address.is_global and not address.is_multicast
 
 
 # Quote and create expose identical generation options. Only create can submit tasks.
@@ -175,6 +210,7 @@ _WIDTH = typer.Option(..., min=1, help="Generation width in pixels.")
 _HEIGHT = typer.Option(..., min=1, help="Generation height in pixels.")
 _DURATION = typer.Option(..., help="Video duration in seconds.")
 _BATCH = typer.Option(1, min=1, help="Number of videos to generate.")
+_SCHEDULED_AT = typer.Option(None, help="Scheduled start time in Unix seconds, within 7 days.")
 _MODE = typer.Option(None, help="Model mode. Inferred from the media when omitted.")
 _FIRST = typer.Option(None, help="First-frame image object key.")
 _LAST = typer.Option(None, help="Last-frame image object key.")
@@ -197,6 +233,7 @@ def quote(
     height: int = _HEIGHT,
     duration: float = _DURATION,
     batch_size: int = _BATCH,
+    scheduled_at: Optional[int] = _SCHEDULED_AT,
     mode: Optional[str] = _MODE,
     first_frame: Optional[str] = _FIRST,
     last_frame: Optional[str] = _LAST,
@@ -225,6 +262,7 @@ def create(
     height: int = _HEIGHT,
     duration: float = _DURATION,
     batch_size: int = _BATCH,
+    scheduled_at: Optional[int] = _SCHEDULED_AT,
     mode: Optional[str] = _MODE,
     first_frame: Optional[str] = _FIRST,
     last_frame: Optional[str] = _LAST,
@@ -254,13 +292,20 @@ def create(
     payload = _payload(ctx.params, quote=False)
     if callback_url is not None:
         endpoint = callback_url.strip()
-        if not endpoint.lower().startswith(("https://", "http://")):
+        if not _valid_callback_url(endpoint):
             raise UsageError(tr("--callback-url requires a public HTTP(S) URL."))
         payload["callback_url"] = endpoint
     if callback_token:
         if not callback_url:
             raise UsageError(tr("--callback-token requires --callback-url."))
-        payload["callback_token"] = callback_token.strip()
+        token = callback_token.strip()
+        if (
+            not token
+            or len(token.encode()) > 512
+            or any((ord(c) < 32 and c != "\t") or c == "\x7f" for c in token)
+        ):
+            raise UsageError(tr("--callback-token must be a valid header value of 1-512 bytes."))
+        payload["callback_token"] = token
     key = aigc._new_key(idempotency_key)
     renderer = Renderer(state.json_output, state.show_sensitive)
     if dry_run:
@@ -274,6 +319,8 @@ def create(
         ("BATCH SIZE", batch_size),
         ("IDEMPOTENCY KEY", key),
     ]
+    if scheduled_at is not None:
+        fields.append(("SCHEDULED AT", str(scheduled_at)))
     confirm_details(state, "Create plan", fields, "Confirm this operation?", yes)
     validate_catalog(_catalog(state)["models"], payload, quote=False)
     response = aigc._request(state, "POST", _TASKS, body=payload, idempotency_key=key)

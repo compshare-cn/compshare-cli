@@ -103,6 +103,11 @@ ZH_TRANSLATIONS: Dict[str, str] = {
     "Generation height in pixels.": "生成高度，单位为像素。",
     "Video duration in seconds.": "视频时长，单位为秒。",
     "Number of videos to generate.": "本次生成的视频数量。",
+    "Scheduled start time in Unix seconds, within 7 days.": "预约时间，7 天内的 Unix 秒时间戳。",
+    "--scheduled-at must be in the future and within 7 days.": (
+        "--scheduled-at 需指定未来 7 天内的 Unix 秒时间戳。"
+    ),
+    "SCHEDULED AT": "预约开始时间",
     "Model mode. Inferred from the media when omitted.": "生成模式，默认根据素材推断。",
     "First-frame image object key.": "首帧图片的 object_key。",
     "Last-frame image object key.": "尾帧图片的 object_key。",
@@ -144,6 +149,9 @@ ZH_TRANSLATIONS: Dict[str, str] = {
     "Token sent in X-Callback-Token.": "通过 X-Callback-Token 发送的回调令牌。",
     "--callback-url requires a public HTTP(S) URL.": "--callback-url 需要公网 HTTP(S) 地址。",
     "--callback-token requires --callback-url.": "--callback-token 需要指定 --callback-url。",
+    "--callback-token must be a valid header value of 1-512 bytes.": (
+        "--callback-token 必须是 1–512 字节的有效请求头值。"
+    ),
     "Video task ID.": "视频任务 ID。",
     "Results per page (1-100).": "每页结果数（1–100）。",
     "Filter by model.": "按模型筛选。",

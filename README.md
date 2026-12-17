@@ -94,6 +94,8 @@ compshare team       团队、邀请、成员额度、账单和审计
 
 创建时可加 `--callback-url https://example.com/video-hook`，用 `COMPSHARE_VIDEO_CALLBACK_TOKEN` 设置可选令牌。每条任务独立 POST，接收端核对 `X-Callback-Token`，按 `task.JobId`、`task.Status` 和 `task.Phase` 去重并返回 2xx。成功时可从 `output.DownloadURL` 获取成片。
 
+支持预约的模型可在 `quote` 和 `create` 中传 `--scheduled-at`，值为未来 7 天内的 Unix 秒时间戳。批量任务用 `--batch-size` 指定条数，每条返回独立 ID。
+
 ```bash
 compshare aigc video models
 compshare aigc video models --model magi-2

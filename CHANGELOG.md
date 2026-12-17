@@ -4,6 +4,7 @@
 
 - `aigc video create` 支持 `--callback-url` 和可选的 `--callback-token`，批量创建时每条任务独立推送进度和成片链接。
 - MiniMax H3 支持直接指定 `minimax-h3-std` 的目标宽高。旧 `minimax-h3` 脚本在模型目录切换后仍可查询规格、报价和建单。
+- `aigc video quote/create` 支持 `--scheduled-at`；提交前检查回调地址和令牌格式。
 
 ## 0.5.11
 

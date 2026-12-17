@@ -121,6 +121,7 @@ def _validate_features(features: dict, video_input: dict) -> None:
         "AIGCWatermark": video_input.get("AIGCWatermark", options.get("AIGCWatermark")) is True,
         "PromptOptimization": options.get("PromptOptimization", bool(skill)) is True,
         "Skill": bool(skill),
+        "ScheduledStart": bool(video_input.get("ScheduledAt")),
     }
     for feature, enabled in requested.items():
         if enabled and features.get(feature) is False:
@@ -141,14 +142,13 @@ def _validate_size(model: dict, mode: dict, video_input: dict) -> None:
             continue
         # H3 advertises the final output sizes alongside the generation sizes.
         resolution = str(size.get("Resolution") or "").lower()
-        if model["Id"] == "minimax-h3" and resolution:
-            if resolution in {"1080p", "2k", "4k"}:
-                raise UsageError(
-                    tr(
-                        "For H3, use 768p dimensions and --super-resolution {target}.",
-                        target=resolution,
-                    )
+        if model["Id"] == "minimax-h3" and resolution in {"1080p", "2k", "4k"}:
+            raise UsageError(
+                tr(
+                    "For H3, use 768p dimensions and --super-resolution {target}.",
+                    target=resolution,
                 )
+            )
         if video_input.get("Options", {}).get("UseSuperResolution") and resolution != "768p":
             raise UsageError(tr("--super-resolution requires 768p dimensions."))
         return

@@ -66,6 +66,76 @@ def test_video_create_callback_is_task_metadata_and_redacted(api, monkeypatch):
     assert "test-secret" not in json.dumps(sent["input"])
 
 
+@pytest.mark.parametrize(
+    ("url", "token"),
+    [
+        ("http://", "token"),
+        ("https://user:pass@example.org/hook", "token"),
+        ("https://example.org/hook#fragment", "token"),
+        ("https://example.org:xyz/hook", "token"),
+        ("http://LOCALHOST./", "token"),
+        ("http://127.0.0.1/hook", "token"),
+        ("http://[::1]/hook", "token"),
+        ("http://192.168.0.5/", "token"),
+        ("https://example.org/" + "x" * 1005, "token"),
+        ("https://example.org/", "汉" * 171),
+        ("https://example.org/", "not\nvalid"),
+    ],
+)
+def test_callback_rejected_before_request(api, url, token):
+    calls, _ = api
+    result = runner.invoke(
+        cli.app,
+        [
+            "--json",
+            "aigc",
+            "video",
+            "create",
+            "cat",
+            *MAGI,
+            "--callback-url",
+            url,
+            "--callback-token",
+            token,
+            "--yes",
+        ],
+    )
+    assert isinstance(result.exception, UsageError)
+    assert url not in str(result.exception) and token not in result.output
+    assert not calls
+
+
+def test_scheduled_batch_uses_same_timestamp_for_quote_and_tasks(api, monkeypatch):
+    calls, responses = api
+    now = 1800000000
+    monkeypatch.setattr("compshare_cli.commands.video.time", lambda: now)
+    deadline = now + 7 * 86400
+    args = ["cat", *MAGI, "--batch-size", "2", "--scheduled-at", str(deadline)]
+    responses.extend([CATALOG, {"quote": {"PointCost": 20}}, CATALOG, {"task_ids": ["x", "y"]}])
+    invoke("video", "quote", *args)
+    invoke(
+        "video",
+        "create",
+        *args,
+        "--callback-url",
+        "https://example.org/" + "x" * 1004,
+        "--callback-token",
+        "a" * 512,
+        "--yes",
+    )
+    quoted, created = (json.loads(calls[i].data) for i in (1, 3))
+    assert quoted["input"] == created["input"]
+    assert created["input"]["ScheduledAt"] == deadline and created["input"]["BatchSize"] == 2
+    assert "callback_url" not in quoted and len(created["callback_token"]) == 512
+    for stamp in [now - 1, now, deadline + 1]:
+        result = runner.invoke(
+            cli.app,
+            ["--json", "aigc", "video", "quote", "cat", *MAGI, "--scheduled-at", str(stamp)],
+        )
+        assert isinstance(result.exception, UsageError)
+    assert len(calls) == 4
+
+
 def test_quote_and_create_use_same_input_and_refresh_catalog(api):
     calls, responses = api
     quote = {"model": "magi-2", "quote": {"PointCost": 32, "Items": [{"Quantity": 8}]}}

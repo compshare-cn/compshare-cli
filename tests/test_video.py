@@ -55,15 +55,15 @@ def test_video_create_callback_is_task_metadata_and_redacted(api, monkeypatch):
     calls, responses = api
     monkeypatch.setenv("COMPSHARE_VIDEO_CALLBACK_TOKEN", "test-secret")
     args = ("video", "create", "test", *MAGI, "--callback-url", "https://example.org/hook")
-    preview = invoke(*args, "--dry-run")["request"]["input"]
-    assert preview["CallbackURL"] == preview["CallbackToken"] == "***"
+    preview = invoke(*args, "--dry-run")["request"]
+    assert preview["callback_url"] == preview["callback_token"] == "***"
     assert not calls
     responses.extend([CATALOG, {"task_ids": ["video-a"]}])
     invoke(*args, "--yes")
-    sent = json.loads(calls[-1].data)["input"]
-    assert sent["CallbackURL"] == "https://example.org/hook"
-    assert sent["CallbackToken"] == "test-secret"
-    assert "CallbackToken" not in sent["Options"]
+    sent = json.loads(calls[-1].data)
+    assert sent["callback_url"] == "https://example.org/hook"
+    assert sent["callback_token"] == "test-secret"
+    assert "test-secret" not in json.dumps(sent["input"])
 
 
 def test_quote_and_create_use_same_input_and_refresh_catalog(api):

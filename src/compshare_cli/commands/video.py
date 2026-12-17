@@ -255,11 +255,11 @@ def create(
         endpoint = callback_url.strip()
         if not endpoint.lower().startswith(("https://", "http://")):
             raise UsageError(tr("--callback-url requires a public HTTP(S) URL."))
-        payload["input"]["CallbackURL"] = endpoint
+        payload["callback_url"] = endpoint
     if callback_token:
         if not callback_url:
             raise UsageError(tr("--callback-token requires --callback-url."))
-        payload["input"]["CallbackToken"] = callback_token.strip()
+        payload["callback_token"] = callback_token.strip()
     key = aigc._new_key(idempotency_key)
     renderer = Renderer(state.json_output, state.show_sensitive)
     if dry_run:

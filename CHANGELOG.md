@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `aigc video create` 支持 `--callback-url` 和可选的 `--callback-token`，批量创建时每条任务独立推送进度和成片链接。
+
 ## 0.5.11
 
 - **CLI 和 MCP 已移除 `compshare minimax` 命令组**。请改用 `compshare aigc` 下的 `video`、`audio`、`image`、`points` 和 `packages`。原有的 `COMPSHARE_MINIMAX_API_KEY` 配置继续生效。
